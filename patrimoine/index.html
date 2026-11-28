@@ -144,7 +144,7 @@
 
 <input type="file" id="bankFile" style="display:none" onchange="handleBankFile(this)">
 <div id="statusbar">
-  <span>Patrimoine v2.1.2</span>
+  <span>Patrimoine v2.1.3</span>
   <span id="stTx"></span>
   <span class="spacer" style="flex:1"></span>
   <span id="stDevise"></span>
@@ -417,9 +417,15 @@ function renderSidebar(){
 /* ---------- Tableau de bord ---------- */
 function renderDashboard(){
   if(!db.accounts.length){
+    const types=["Courant","Épargne","Crédit","Espèces","Placement","Autre"];
     return '<h1>Accueil</h1><div class="card"><h3>Bienvenue dans Patrimoine</h3>'
       +'<p class="hint">Créez votre premier compte pour commencer (vos données restent sur ce PC).</p>'
-      +'<p><button class="btn" onclick="openAccount()">🏦 Créer mon premier compte</button></p></div>';
+      +'<div class="row"><div><label>Nom du compte</label><input id="firstAccName" placeholder="ex : Compte courant"></div>'
+      +'<div><label>Type</label><select id="firstAccType">'+types.map(t=>`<option>${t}</option>`).join("")+'</select></div>'
+      +'<div><label>Solde initial (accepte 1500,75)</label><input id="firstAccInit" type="text" inputmode="decimal" value="0"></div></div>'
+      +'<p id="firstAccErr" style="color:var(--red);font-size:12.5px"></p>'
+      +'<p><button class="btn" onclick="createFirstAccount()">Créer mon premier compte</button> '
+      +'<button class="btn ghost" onclick="resetAll()">Recharger la démonstration</button></p></div>';
   }
   const mk=currentMonth(), f=monthFlow(mk);
   const net=netWorth();
@@ -1116,27 +1122,41 @@ window.openAccount=function(id){
   const a=id?db.accounts.find(x=>x.id===id):null;
   modal(`
     <h3>${a?"Modifier le compte":"Nouveau compte"}</h3>
-    <label>Nom</label><input id="accName" value="${esc(a?a.name:"")}">
+    <label>Nom</label><input id="accEditName" value="${esc(a?a.name:"")}">
     <div class="row">
       <div><label>Type</label>
-        <select id="accType">
+        <select id="accEditType">
           ${["Courant","Épargne","Crédit","Espèces","Placement","Autre"].map(t=>`<option ${a&&a.type===t?"selected":""}>${t}</option>`).join("")}
         </select></div>
-      <div><label>Solde initial</label><input id="accInit" type="number" step="0.01" value="${a?a.initial:0}"></div>
+      <div><label>Solde initial (accepte 1500,75)</label><input id="accEditInit" type="text" inputmode="decimal" value="${a?String(a.initial).replace(".",","):"0"}"></div>
     </div>
+    <p id="accEditErr" style="color:var(--red);font-size:12.5px;display:none"></p>
     <div class="actions">
       <button class="btn ghost" onclick="closeModal()">Annuler</button>
       <button class="btn" onclick="saveAccount('${id||""}')">Enregistrer</button>
     </div>`);
 };
 window.saveAccount=function(id){
-  const name=document.getElementById("accName").value.trim();
-  if(!name) return alert("Le nom du compte est obligatoire.");
-  const type=document.getElementById("accType").value;
-  const initial=parseFloat(document.getElementById("accInit").value)||0;
+  const errEl=document.getElementById("accEditErr");
+  const showErr=m=>{ if(errEl){ errEl.textContent=m; errEl.style.display="block"; } else alert(m); };
+  const nameEl=document.getElementById("accEditName");
+  if(!nameEl) return;
+  const name=nameEl.value.trim();
+  if(!name) return showErr("Le nom du compte est obligatoire.");
+  const type=document.getElementById("accEditType").value;
+  const initial=numFR(document.getElementById("accEditInit").value);
   if(id){ Object.assign(db.accounts.find(a=>a.id===id),{name:name,type:type,initial:initial}); }
   else db.accounts.push({id:uid(),name:name,type:type,initial:initial});
   save(); closeModal(); render();
+};
+window.createFirstAccount=function(){
+  const name=document.getElementById("firstAccName").value.trim();
+  const errEl=document.getElementById("firstAccErr");
+  if(!name){ errEl.textContent="Donnez un nom à votre compte."; return; }
+  const type=document.getElementById("firstAccType").value;
+  const initial=numFR(document.getElementById("firstAccInit").value);
+  db.accounts.push({id:uid(),name:name,type:type,initial:initial});
+  save(); view="register"; regAccount=db.accounts[0].id; syncTabs(); render();
 };
 window.deleteAccount=function(id){
   const used=db.transactions.some(t=>t.account===id)||db.scheduled.some(s=>s.account===id);
@@ -1234,8 +1254,8 @@ window.openTx=function(id){
       <div><label>Montant (négatif = dépense)</label><input id="txAmount" type="number" step="0.01" value="${d.amount}" ${isSplit?"disabled":""}></div>
     </div>
     <label>Tiers</label>
-    <input id="txPayee" list="payeeList" value="${esc(d.payee)}" oninput="suggestCat(this.value)">
-    <datalist id="payeeList">${payeeList().map(p=>`<option value="${esc(p)}">`).join("")}</datalist>
+    <input id="txPayee" list="payeeDatalist" value="${esc(d.payee)}" oninput="suggestCat(this.value)">
+    <datalist id="payeeDatalist">${payeeList().map(p=>`<option value="${esc(p)}">`).join("")}</datalist>
     <div class="row">
       <div><label>Compte</label>
         <select id="txAccount">${db.accounts.map(a=>`<option value="${a.id}" ${d.account===a.id?"selected":""}>${esc(a.name)}</option>`).join("")}</select></div>
@@ -1833,6 +1853,19 @@ document.addEventListener("keydown", e=>{
 });
 
 /* ================= Démarrage ================= */
+function showErrorBanner(msg){
+  let b=document.getElementById("errBanner");
+  if(!b){
+    b=document.createElement("div");
+    b.id="errBanner";
+    b.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:99;background:#b03232;color:#fff;padding:8px 14px;font-size:12.5px;display:flex;gap:10px;align-items:center";
+    document.body.appendChild(b);
+  }
+  b.innerHTML='<span style="flex:1">Erreur : '+String(msg).replace(/[<>]/g,"")+'</span><button style="background:rgba(255,255,255,.2);border:none;color:#fff;padding:3px 10px;cursor:pointer" onclick="this.parentNode.remove()">Fermer</button>';
+}
+window.addEventListener("error", e=>{ if(e&&e.message) showErrorBanner(e.message); });
+window.addEventListener("unhandledrejection", e=>{ showErrorBanner((e.reason&&e.reason.message)||e.reason||"Erreur inconnue"); });
+
 try{
   load();
   applyTheme();
