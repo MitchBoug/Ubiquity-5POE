@@ -1,0 +1,1885 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Patrimoine — Finances personnelles</title>
+<style>
+  :root{
+    --bg:#e9eff7; --chrome1:#6b93cc; --chrome2:#28578f; --pane:#d8e4f3; --panehead:#2c5c99;
+    --panel:#ffffff; --panel2:#eef3fa; --line:#c2d2e8; --headtx:#ffffff;
+    --text:#1b2a40; --muted:#5a6f8f; --accent:#2f6fb5; --accent2:#2c5c99;
+    --green:#1e7d46; --red:#b03232; --amber:#a07808; --sel:#cfe2f7;
+  }
+  html[data-theme="dark"]{
+    --bg:#0f1420; --chrome1:#2a3a5c; --chrome2:#141d31; --pane:#171e2e; --panehead:#101828;
+    --panel:#171e2e; --panel2:#1e2740; --line:#2a3550; --headtx:#e8edf7;
+    --text:#e8edf7; --muted:#8fa0c0; --accent:#4f8cff; --accent2:#7c5cff;
+    --green:#3ecf8e; --red:#ff6b6b; --amber:#ffc861; --sel:#223055;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{font-family:"Segoe UI",system-ui,sans-serif; background:var(--bg); color:var(--text); display:flex; flex-direction:column; overflow:hidden;}
+  /* ===== Barre de titre façon Money ===== */
+  #titlebar{background:linear-gradient(var(--chrome1),var(--chrome2)); color:#fff; padding:10px 16px 8px; flex-shrink:0;}
+  #titlebar .row{display:flex; align-items:baseline; gap:12px;}
+  #titlebar .app{font-size:19px; font-weight:700; letter-spacing:.4px;}
+  #titlebar .sub{font-size:12px; opacity:.85;}
+  #titlebar .spacer{flex:1;}
+  #titlebar .mini{background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.35); color:#fff;
+    border-radius:4px; padding:3px 10px; font-size:12px; cursor:pointer;}
+  #titlebar .mini:hover{background:rgba(255,255,255,.25);}
+  /* ===== Barre de menus / onglets ===== */
+  #tabs{display:flex; gap:2px; background:var(--chrome2); padding:0 10px; flex-shrink:0; flex-wrap:wrap;}
+  #tabs button{background:transparent; border:none; color:#cfe0f5; padding:7px 14px; font-size:13.5px; cursor:pointer;
+    border-radius:6px 6px 0 0; border-bottom:3px solid transparent;}
+  #tabs button:hover{color:#fff; background:rgba(255,255,255,.08);}
+  #tabs button.active{background:var(--bg); color:var(--text); border-bottom-color:var(--bg); font-weight:600;}
+  /* ===== Corps : panneau latéral + contenu ===== */
+  #shell{flex:1; display:flex; min-height:0;}
+  #sidebar{width:252px; flex-shrink:0; background:var(--pane); border-right:1px solid var(--line); overflow-y:auto; padding-bottom:14px;}
+  .sbhead{background:var(--panehead); color:var(--headtx); font-size:11.5px; font-weight:700; text-transform:uppercase;
+    letter-spacing:.8px; padding:5px 12px; margin-top:12px;}
+  .sbitem{display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 12px; font-size:13.5px; cursor:pointer; border-left:3px solid transparent;}
+  .sbitem:hover{background:var(--panel);}
+  .sbitem.active{background:var(--sel); border-left-color:var(--accent);}
+  .sbitem .bal{font-variant-numeric:tabular-nums; font-weight:600; white-space:nowrap;}
+  .sbitem small{color:var(--muted); display:block; font-size:11px;}
+  main{flex:1; overflow-y:auto; padding:18px 22px; min-width:0;}
+  h1{font-size:20px; margin-bottom:14px; color:var(--accent2);}
+  h2{font-size:14.5px; margin:18px 0 8px; color:var(--accent2); font-weight:600;
+    border-bottom:2px solid var(--line); padding-bottom:4px;}
+  /* ===== Cartes / tableaux ===== */
+  .cards{display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; margin-bottom:20px;}
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:12px 14px;}
+  .card .label{font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.6px;}
+  .card .value{font-size:21px; font-weight:700; margin-top:4px;}
+  .pos{color:var(--green);} .neg{color:var(--red);} .warn{color:var(--amber);}
+  table{width:100%; border-collapse:collapse; background:var(--panel); border:1px solid var(--line);}
+  th{background:var(--panel2); text-align:left; font-size:11.5px; text-transform:uppercase; letter-spacing:.4px;
+    color:var(--muted); padding:7px 10px; border-bottom:2px solid var(--line);}
+  td{padding:6px 10px; border-bottom:1px solid var(--line); font-size:13.5px; vertical-align:middle;}
+  tr:hover td{background:var(--panel2);}
+  td.payee{cursor:pointer;}
+  tfoot td{font-weight:700; background:var(--panel2); border-top:2px solid var(--line);}
+  .amount{text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap;}
+  .right{text-align:right;} .center{text-align:center;}
+  .btn{background:var(--accent); color:#fff; border:none; border-radius:5px; padding:8px 14px; font-size:13px; cursor:pointer; font-weight:600;}
+  .btn:hover{filter:brightness(1.1);}
+  .btn.ghost{background:var(--panel); color:var(--text); border:1px solid var(--line);}
+  .btn.danger{background:var(--red);}
+  .btn.small{padding:3px 8px; font-size:12px;}
+  .toolbar{display:flex; gap:8px; align-items:center; margin-bottom:12px; flex-wrap:wrap;}
+  .toolbar .spacer{flex:1;}
+  select,input,textarea{background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:5px; padding:7px 9px; font-size:13.5px; font-family:inherit;}
+  input:focus,select:focus,textarea:focus{outline:none; border-color:var(--accent);}
+  .badge{display:inline-block; padding:1px 8px; border-radius:12px; font-size:11px; background:var(--panel2); border:1px solid var(--line); color:var(--muted);}
+  .badge.blue{color:var(--accent); border-color:var(--accent);}
+  @media(max-width:860px){ #sidebar{display:none;} }
+  .bar{height:8px; background:var(--panel2); border-radius:5px; overflow:hidden; margin-top:5px; border:1px solid var(--line);}
+  .bar i{display:block; height:100%; background:var(--accent);}
+  .bar i.over{background:var(--red);} .bar i.warn{background:var(--amber);} .bar i.ok{background:var(--green);}
+  /* ===== Fenêtres modales ===== */
+  .overlay{position:fixed; inset:0; background:rgba(20,35,60,.5); display:flex; align-items:center; justify-content:center; z-index:50;}
+  .modal{background:var(--panel); border:1px solid var(--line); border-radius:6px; box-shadow:0 10px 40px rgba(10,25,50,.35);
+    padding:20px; width:min(560px,94vw); max-height:92vh; overflow:auto;}
+  .modal h3{font-size:16px; margin-bottom:12px; color:var(--accent2); border-bottom:2px solid var(--line); padding-bottom:8px;}
+  .modal label{display:block; font-size:12px; color:var(--muted); margin:9px 0 3px;}
+  .modal input,.modal select,.modal textarea{width:100%;}
+  .modal .row{display:flex; gap:10px;} .modal .row>div{flex:1;}
+  .modal .actions{display:flex; justify-content:flex-end; gap:8px; margin-top:16px;}
+  .charts{display:grid; grid-template-columns:1fr 1fr; gap:16px;}
+  @media(max-width:900px){.charts{grid-template-columns:1fr;}}
+  canvas.chart{background:var(--panel); border:1px solid var(--line); border-radius:6px; width:100%; height:260px;}
+  .legend{display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:8px; font-size:12.5px; color:var(--muted);}
+  .legend i{display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px;}
+  .empty{color:var(--muted); padding:22px; text-align:center;}
+  .hint{font-size:12.5px; color:var(--muted); margin:5px 0 12px;}
+  .splitrow{display:flex; gap:8px; margin-top:6px; align-items:center;}
+  .splitrow select{flex:1;} .splitrow input{width:110px;} .splitrow .btn{flex-shrink:0;}
+  .calgrid{display:grid; grid-template-columns:repeat(7,1fr); gap:5px;}
+  .calhead{font-size:11px; color:var(--muted); text-align:center; padding:4px 0; text-transform:uppercase;}
+  .calday{background:var(--panel); border:1px solid var(--line); min-height:66px; padding:5px; font-size:12px;}
+  .calday.today{border:2px solid var(--accent);}
+  .calday .dnum{color:var(--muted); font-weight:600;}
+  .calday .sum{font-weight:700; margin-top:12px; font-size:12px;}
+  .lock{position:fixed; inset:0; background:linear-gradient(var(--chrome1),var(--chrome2)); display:flex; align-items:center; justify-content:center; z-index:99;}
+  .lock .box{background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:28px; text-align:center; width:300px;}
+  .lock input{font-size:20px; text-align:center; letter-spacing:8px; width:170px;}
+  .goal{background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:14px; margin-bottom:10px;}
+  /* ===== Barre d'état ===== */
+  #statusbar{background:var(--panel2); border-top:1px solid var(--line); font-size:11.5px; color:var(--muted);
+    padding:4px 14px; display:flex; gap:18px; flex-shrink:0;}
+</style>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#28578f">
+</head>
+<body>
+
+<div id="titlebar">
+  <div class="row">
+    <span class="app">💵 Patrimoine</span>
+    <span class="sub">Successeur de Microsoft Money — données 100&nbsp;% locales</span>
+    <span class="spacer"></span>
+    <button class="mini" id="themeBtn" onclick="toggleTheme()">🌙 Thème sombre</button>
+  </div>
+</div>
+
+<div id="tabs">
+  <button class="nav active" data-view="home">🏠 Accueil</button>
+  <button class="nav" data-view="register">📒 Registre des comptes</button>
+  <button class="nav" data-view="budgets">🎯 Budget</button>
+  <button class="nav" data-view="scheduled">📅 Factures &amp; échéances</button>
+  <button class="nav" data-view="calendar">🗓 Calendrier</button>
+  <button class="nav" data-view="goals">🏺 Objectifs</button>
+  <button class="nav" data-view="invest">📈 Investissements</button>
+  <button class="nav" data-view="reports">📊 Rapports</button>
+  <button class="nav" data-view="data">⚙️ Outils</button>
+</div>
+
+<div id="shell">
+  <aside id="sidebar"></aside>
+  <main id="main"></main>
+</div>
+
+<input type="file" id="bankFile" style="display:none" onchange="handleBankFile(this)">
+<div id="statusbar">
+  <span>Patrimoine v2.1.3</span>
+  <span id="stTx"></span>
+  <span class="spacer" style="flex:1"></span>
+  <span id="stDevise"></span>
+  <span>Raccourci : N = nouvelle opération</span>
+</div>
+
+<script>
+
+"use strict";
+
+/* ================= État, migration & persistance ================= */
+const KEY = "patrimoine.data.v2";
+const CAT_COLORS = ["#4f8cff","#3ecf8e","#ffc861","#ff6b6b","#7c5cff","#38c8d8","#f178ae","#9ae05b","#ff9f6b","#6b8bff","#c0ca33","#8d6e63"];
+const DEFAULT_CATEGORIES = [
+  {id:"c1", name:"Alimentation",   type:"depense"},
+  {id:"c2", name:"Logement",       type:"depense"},
+  {id:"c3", name:"Transport",      type:"depense"},
+  {id:"c4", name:"Loisirs",        type:"depense"},
+  {id:"c5", name:"Santé",          type:"depense"},
+  {id:"c6", name:"Abonnements",    type:"depense"},
+  {id:"c7", name:"Salaire",        type:"recette"},
+  {id:"c8", name:"Remboursement",  type:"recette"},
+  {id:"c9", name:"Épargne",        type:"recette"},
+  {id:"c10",name:"Divers",         type:"depense"}
+];
+
+let db = null;
+
+function uid(){ return Math.random().toString(36).slice(2,10); }
+function todayISO(){
+  const d=new Date();
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+function fmt(n){
+  const sym = db ? (db.settings.devise||"€") : "€";
+  return (n<0?"−":"") + Math.abs(n).toLocaleString("fr-FR",{minimumFractionDigits:2, maximumFractionDigits:2}) + " " + sym;
+}
+function frDate(iso){
+  const d = new Date(iso+"T00:00:00");
+  return d.toLocaleDateString("fr-FR",{day:"2-digit",month:"short",year:"numeric"});
+}
+function monthKey(iso){ return (iso||"").slice(0,7); }
+function monthLabel(key){
+  const p = key.split("-").map(Number);
+  return new Date(p[0], p[1]-1, 1).toLocaleDateString("fr-FR",{month:"long", year:"numeric"});
+}
+function currentMonth(){ return monthKey(todayISO()); }
+function monthEnd(mk){
+  const p=mk.split("-").map(Number);
+  const d=new Date(p[0],p[1],0);
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+function prevMonth(mk){
+  const p=mk.split("-").map(Number);
+  const d=new Date(p[0],p[1]-2,1);
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+}
+async function sha256(str){
+  try{
+    const buf=await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+    return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("");
+  }catch(e){
+    let h=5381;
+    for(let i=0;i<str.length;i++) h=((h<<5)+h+str.charCodeAt(i))>>>0;
+    return "fallback"+h.toString(16);
+  }
+}
+
+function seed(){
+  const acc1={id:"a1",name:"Compte courant",type:"Courant",initial:2500};
+  const acc2={id:"a2",name:"Livret A",type:"Épargne",initial:8000};
+  const acc3={id:"a3",name:"Carte bancaire",type:"Crédit",initial:-450};
+  const now=new Date(); const txs=[]; let s=1234.5678;
+  const rnd=()=>{ s=Math.sin(s)*10000; return s-Math.floor(s); };
+  for(let m=2;m>=0;m--){
+    const d=new Date(now.getFullYear(),now.getMonth()-m,1);
+    const y=d.getFullYear(), mo=String(d.getMonth()+1).padStart(2,"0");
+    txs.push({id:uid(),date:y+"-"+mo+"-02",account:"a1",payee:"Entreprise XYZ",category:"c7",amount:2450,notes:"Salaire mensuel",cleared:true});
+    txs.push({id:uid(),date:y+"-"+mo+"-05",account:"a1",payee:"Loyer",category:"c2",amount:-850,notes:"Loyer appartement",cleared:true});
+    for(let i=0;i<8;i++){
+      const day=String(3+Math.floor(rnd()*25)).padStart(2,"0");
+      const cats=["c1","c3","c4","c6","c10"];
+      const names={c1:"Supermarché",c3:"Station / Bus",c4:"Cinéma, sortie",c6:"Internet, mobile",c10:"Achat divers"};
+      const cat=cats[Math.floor(rnd()*cats.length)];
+      txs.push({id:uid(),date:y+"-"+mo+"-"+day,account:rnd()<.7?"a1":"a3",payee:names[cat],category:cat,
+        amount:-Math.round((5+rnd()*70)*100)/100, notes:"", cleared:rnd()<.5});
+    }
+  }
+  return migrate({
+    accounts:[acc1,acc2,acc3],
+    transactions:txs,
+    budgets:{},
+    scheduled:[
+      {id:uid(),label:"Loyer",account:"a1",category:"c2",amount:-850,day:5,active:true,lastRun:""},
+      {id:uid(),label:"Salaire",account:"a1",category:"c7",amount:2450,day:2,active:true,lastRun:""},
+      {id:uid(),label:"Abonnement internet",account:"a1",category:"c6",amount:-39.99,day:12,active:true,lastRun:""}
+    ],
+    goals:[
+      {id:uid(),name:"Vacances d'été",target:3000,saved:1250,accountId:"a2",deadline:now.getFullYear()+"-07-01"},
+      {id:uid(),name:"Fonds d'urgence",target:6000,saved:4100,accountId:"a2",deadline:""}
+    ],
+    assets:[
+      {id:uid(),name:"ETF World",kind:"ETF",qty:12,pru:82.5,price:96.4},
+      {id:uid(),name:"Bitcoin",kind:"Crypto",qty:0.05,pru:42000,price:51000}
+    ],
+    rules:[
+      {id:uid(),pattern:"supermarché",categoryId:"c1"},
+      {id:uid(),pattern:"loyer",categoryId:"c2"},
+      {id:uid(),pattern:"station",categoryId:"c3"}
+    ],
+    settings:{devise:"€",theme:"light",pin:""}
+  });
+}
+
+function migrate(d){
+  d.version=2;
+  d.settings=Object.assign({devise:"€",theme:"light",pin:""}, d.settings||{});
+  d.goals=d.goals||[]; d.assets=d.assets||[]; d.rules=d.rules||[];
+  d.budgets=d.budgets||{}; d.scheduled=d.scheduled||[];
+  (d.transactions||[]).forEach(t=>{ if(t.cleared===undefined) t.cleared=false; if(!t.notes) t.notes=""; });
+  if(!d.categories||!d.categories.length) d.categories=deepClone(DEFAULT_CATEGORIES);
+  return d;
+}
+
+function load(){
+  try{
+    const raw=localStorage.getItem(KEY) || localStorage.getItem("patrimoine.data.v1");
+    db = raw ? migrate(JSON.parse(raw)) : seed();
+  }catch(e){ db = seed(); }
+}
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(db)); }
+  catch(e){ alert("Sauvegarde impossible : stockage plein."); }
+}
+
+/* ================= Calculs ================= */
+function accountBalance(accId, uptoISO=null, onlyCleared=false){
+  const acc = db.accounts.find(a=>a.id===accId);
+  let bal = acc ? Number(acc.initial)||0 : 0;
+  for(const t of db.transactions){
+    if(t.account!==accId) continue;
+    if(uptoISO && t.date>uptoISO) continue;
+    if(onlyCleared && !t.cleared) continue;
+    bal += Number(t.amount)||0;
+  }
+  return bal;
+}
+function investValue(){ return db.assets.reduce((s,a)=>s+(Number(a.qty)||0)*(Number(a.price)||0),0); }
+function investCost(){ return db.assets.reduce((s,a)=>s+(Number(a.qty)||0)*(Number(a.pru)||0),0); }
+function totalAssets(){ return db.accounts.filter(a=>accountBalance(a.id)>=0).reduce((s,a)=>s+accountBalance(a.id),0); }
+function totalDebts(){ return db.accounts.filter(a=>accountBalance(a.id)<0).reduce((s,a)=>s+accountBalance(a.id),0); }
+function netWorth(uptoISO=null){
+  return db.accounts.reduce((s,a)=>s+accountBalance(a.id,uptoISO),0) + (uptoISO?0:investValue());
+}
+function isTransfer(t){ return !!t.transfer; }
+function monthFlow(mk){
+  let inc=0, exp=0;
+  for(const t of db.transactions){
+    if(monthKey(t.date)!==mk || isTransfer(t)) continue;
+    if(t.amount>=0) inc+=t.amount; else exp+=-t.amount;
+  }
+  return {inc:inc,exp:exp};
+}
+function txCategories(t){
+  if(t.splits && t.splits.length) return t.splits;
+  return [{category:t.category, amount:t.amount}];
+}
+function spendByCategory(mk){
+  const map={};
+  for(const t of db.transactions){
+    if(monthKey(t.date)!==mk || t.amount>=0 || isTransfer(t)) continue;
+    for(const sp of txCategories(t)){
+      const c=sp.category||"none";
+      map[c]=(map[c]||0)+(-sp.amount);
+    }
+  }
+  return map;
+}
+
+/* ================= Navigation & thème ================= */
+let view="home";
+document.querySelectorAll("#tabs button.nav").forEach(b=>{
+  b.onclick=()=>{
+    view=b.dataset.view;
+    syncTabs();
+    render();
+  };
+});
+function applyTheme(){
+  const t=db.settings.theme||"light";
+  document.documentElement.dataset.theme=t;
+  const btn=document.getElementById("themeBtn");
+  if(btn) btn.textContent = t==="dark" ? "☀️ Thème clair" : "🌙 Thème sombre";
+}
+function toggleTheme(){
+  db.settings.theme = db.settings.theme==="dark" ? "light" : "dark";
+  save(); applyTheme();
+}
+window.toggleTheme=toggleTheme;
+
+/* ================= Aides rendu ================= */
+function catName(id){ const c=db.categories.find(c=>c.id===id); return c?c.name:"—"; }
+function accName(id){ const a=db.accounts.find(a=>a.id===id); return a?a.name:"—"; }
+function deepClone(o){ return JSON.parse(JSON.stringify(o)); }
+function esc(s){ return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function payeeList(){
+  return [...new Set(db.transactions.map(t=>t.payee).filter(Boolean))].sort().slice(0,500);
+}
+function render(){
+  const m=document.getElementById("main");
+  renderSidebar();
+  if(view==="home") m.innerHTML=renderDashboard();
+  else if(view==="register") m.innerHTML=renderTransactions();
+  else if(view==="accounts") m.innerHTML=renderAccounts();
+  else if(view==="calendar") m.innerHTML=renderCalendar();
+  else if(view==="budgets") m.innerHTML=renderBudgets();
+  else if(view==="goals") m.innerHTML=renderGoals();
+  else if(view==="scheduled") m.innerHTML=renderScheduled();
+  else if(view==="invest") m.innerHTML=renderInvest();
+  else if(view==="reports") m.innerHTML=renderReports();
+  else if(view==="data") m.innerHTML=renderData();
+  afterRender();
+}
+
+
+/* ---------- Panneau latéral façon Money ---------- */
+function syncTabs(){
+  document.querySelectorAll("#tabs button.nav").forEach(x=>x.classList.toggle("active",x.dataset.view===view));
+}
+function goView(v){ view=v; syncTabs(); render(); }
+function goRegister(accId){ regAccount=accId; view="register"; syncTabs(); render(); }
+function nextOccurrence(s){
+  let mk=currentMonth();
+  let d=mk+"-"+String(s.day).padStart(2,"0");
+  if(d<todayISO()){
+    const p=mk.split("-").map(Number);
+    const nd=new Date(p[0],p[1],1);
+    mk=nd.getFullYear()+"-"+String(nd.getMonth()+1).padStart(2,"0");
+    d=mk+"-"+String(s.day).padStart(2,"0");
+  }
+  return d;
+}
+function renderSidebar(){
+  const sb=document.getElementById("sidebar");
+  let h='<div class="sbhead" style="margin-top:0">🏦 Banque &amp; cartes</div>';
+  h+=db.accounts.map(a=>{
+    const bal=accountBalance(a.id);
+    return `<div class="sbitem ${view==="register"&&regAccount===a.id?"active":""}" onclick="goRegister('${a.id}')">
+      <span>${esc(a.name)}<small>${esc(a.type)}</small></span>
+      <span class="bal ${bal<0?'neg':'pos'}">${fmt(bal)}</span></div>`;
+  }).join("");
+  h+='<div class="sbhead">📈 Patrimoine</div>';
+  h+=`<div class="sbitem ${view==="invest"?"active":""}" onclick="goView('invest')"><span>Placements</span><span class="bal">${fmt(investValue())}</span></div>`;
+  h+=`<div class="sbitem ${view==="goals"?"active":""}" onclick="goView('goals')"><span>Objectifs d'épargne</span><span class="bal">${db.goals.length}</span></div>`;
+  h+='<div class="sbhead">🧭 Suivi</div>';
+  h+=[["budgets","Budgets"],["scheduled","Factures & échéances"],["calendar","Calendrier"],["reports","Rapports"],["data","Outils & import"]]
+    .map(l=>`<div class="sbitem ${view===l[0]?"active":""}" onclick="goView('${l[0]}')"><span>${l[1]}</span></div>`).join("");
+  h+='<div class="sbhead">➕ Actions rapides</div>';
+  h+=`<div class="sbitem" onclick="openTx()"><span>➕ Nouvelle opération</span></div>
+      <div class="sbitem" onclick="openTransfer()"><span>⇄ Virement</span></div>
+      <div class="sbitem" onclick="importBank()"><span>⬆️ Importer un relevé</span></div>
+      <div class="sbitem" onclick="openAccount()"><span>🏦 Nouveau compte</span></div>`;
+  sb.innerHTML=h;
+  const st=document.getElementById("stTx");
+  if(st) st.textContent=db.transactions.length+" opération(s) · "+db.accounts.length+" compte(s)";
+  const sd=document.getElementById("stDevise");
+  if(sd) sd.textContent="Devise : "+(db.settings.devise||"€");
+}
+
+/* ---------- Tableau de bord ---------- */
+function renderDashboard(){
+  if(!db.accounts.length){
+    const types=["Courant","Épargne","Crédit","Espèces","Placement","Autre"];
+    return '<h1>Accueil</h1><div class="card"><h3>Bienvenue dans Patrimoine</h3>'
+      +'<p class="hint">Créez votre premier compte pour commencer (vos données restent sur ce PC).</p>'
+      +'<div class="row"><div><label>Nom du compte</label><input id="firstAccName" placeholder="ex : Compte courant"></div>'
+      +'<div><label>Type</label><select id="firstAccType">'+types.map(t=>`<option>${t}</option>`).join("")+'</select></div>'
+      +'<div><label>Solde initial (accepte 1500,75)</label><input id="firstAccInit" type="text" inputmode="decimal" value="0"></div></div>'
+      +'<p id="firstAccErr" style="color:var(--red);font-size:12.5px"></p>'
+      +'<p><button class="btn" onclick="createFirstAccount()">Créer mon premier compte</button> '
+      +'<button class="btn ghost" onclick="resetAll()">Recharger la démonstration</button></p></div>';
+  }
+  const mk=currentMonth(), f=monthFlow(mk);
+  const net=netWorth();
+  const recent=[...db.transactions].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8);
+  let rows=recent.map(t=>`
+    <tr>
+      <td>${frDate(t.date)}</td>
+      <td>${esc(t.payee)}${t.splits&&t.splits.length?' <span class="badge blue">ventilé</span>':''}${isTransfer(t)?' <span class="badge">virement</span>':''}</td>
+      <td>${esc(accName(t.account))}</td>
+      <td class="amount ${t.amount<0?'neg':'pos'}">${fmt(t.amount)}</td>
+    </tr>`).join("");
+  const spend=spendByCategory(mk), b=db.budgets[mk]||{};
+  const alerts=[];
+  for(const c of db.categories.filter(c=>c.type==="depense")){
+    const budget=Number(b[c.id])||0;
+    if(budget>0 && (spend[c.id]||0)>budget*0.8)
+      alerts.push({name:c.name, spent:spend[c.id]||0, budget:budget, over:(spend[c.id]||0)>budget});
+  }
+  const alertHtml=alerts.length?`<table><tbody>${alerts.map(a=>`
+    <tr><td>${a.over?"🔴":"🟠"} ${esc(a.name)}</td>
+    <td class="amount">${fmt(a.spent)} / ${fmt(a.budget)}</td></tr>`).join("")}</tbody></table>`
+    :`<p class="hint">Aucun budget proche de la limite ce mois-ci. 👍</p>`;
+  const goalHtml=db.goals.length?db.goals.map(g=>{
+    const pct=g.target>0?Math.min(100,Math.round(g.saved/g.target*100)):0;
+    return `<div class="goal">
+      <div style="display:flex;justify-content:space-between"><strong>${esc(g.name)}</strong><span>${pct}%</span></div>
+      <div class="bar"><i class="${pct>=100?'ok':''}" style="width:${pct}%"></i></div>
+      <div class="hint" style="margin-top:6px">${fmt(g.saved)} sur ${fmt(g.target)}</div>
+    </div>`;
+  }).join(""):`<p class="hint">Créez un objectif dans l'onglet 🏺 Objectifs.</p>`;
+  const bills=db.scheduled.filter(s=>s.active).map(s=>({s:s,d:nextOccurrence(s)})).sort((a,b)=>a.d.localeCompare(b.d)).slice(0,6);
+  const billsHtml=bills.length?`<table><tbody>${bills.map(b=>`<tr><td>${frDate(b.d)}</td><td>${esc(b.s.label)}</td><td>${esc(accName(b.s.account))}</td><td class="amount ${b.s.amount<0?'neg':'pos'}">${fmt(b.s.amount)}</td></tr>`).join("")}</tbody></table>`:`<p class="hint">Aucune échéance programmée.</p>`;
+  return `
+    <h1>Accueil</h1>
+    <div class="cards">
+      <div class="card"><div class="label">Actifs</div><div class="value pos">${fmt(totalAssets())}</div></div>
+      <div class="card"><div class="label">Dettes</div><div class="value neg">${fmt(totalDebts())}</div></div>
+      <div class="card"><div class="label">Placements</div><div class="value">${fmt(investValue())}</div></div>
+      <div class="card"><div class="label">Patrimoine net</div><div class="value ${net>=0?'pos':'neg'}">${fmt(net)}</div></div>
+      <div class="card"><div class="label">Ce mois — solde</div><div class="value ${f.inc-f.exp>=0?'pos':'neg'}">${fmt(f.inc-f.exp)}</div></div>
+    </div>
+    <div class="charts">
+      <div>
+        <h2>Dépenses par catégorie — ${monthLabel(mk)}</h2>
+        <canvas class="chart" id="catChart"></canvas>
+        <div class="legend" id="catLegend"></div>
+      </div>
+      <div>
+        <h2>Revenus / dépenses (6 derniers mois)</h2>
+        <canvas class="chart" id="histChart"></canvas>
+        <div class="legend">
+          <span><i style="background:var(--green)"></i>Revenus</span>
+          <span><i style="background:var(--red)"></i>Dépenses</span>
+        </div>
+      </div>
+    </div>
+    <div class="charts">
+      <div><h2>Alertes budget</h2>${alertHtml}</div>
+      <div><h2>Objectifs d'épargne</h2>${goalHtml}</div>
+    </div>
+    <h2>Prochaines échéances</h2>${billsHtml}
+    <h2>Dernières opérations</h2>
+    <table><thead><tr><th>Date</th><th>Tiers</th><th>Compte</th><th class="right">Montant</th></tr></thead>
+    <tbody>${rows||`<tr><td colspan="4" class="empty">Aucune opération</td></tr>`}</tbody></table>`;
+}
+
+/* ---------- Comptes ---------- */
+function renderAccounts(){
+  let rows=db.accounts.map(a=>{
+    const bal=accountBalance(a.id);
+    const pointe=accountBalance(a.id,null,true);
+    return `<tr>
+      <td><strong>${esc(a.name)}</strong><br><span class="badge">${esc(a.type)}</span></td>
+      <td class="amount ${bal<0?'neg':'pos'}">${fmt(bal)}</td>
+      <td class="amount">${fmt(pointe)}</td>
+      <td class="right">
+        <button class="btn small ghost" onclick="openReconcile('${a.id}')">Rapprocher</button>
+        <button class="btn small ghost" onclick="openAccount('${a.id}')">Modifier</button>
+        <button class="btn small ghost" onclick="deleteAccount('${a.id}')">Supprimer</button>
+      </td></tr>`;
+  }).join("");
+  return `
+    <h1>Comptes</h1>
+    <div class="toolbar"><span class="hint">Le rapprochement bancaire compare vos écritures pointées au relevé de la banque.</span>
+      <span class="spacer"></span><button class="btn" onclick="openAccount()">+ Nouveau compte</button></div>
+    <table><thead><tr><th>Compte</th><th class="right">Solde</th><th class="right">Solde pointé</th><th class="right">Actions</th></tr></thead>
+    <tbody>${rows||`<tr><td colspan="4" class="empty">Aucun compte</td></tr>`}</tbody></table>`;
+}
+
+/* ---------- Registre des comptes (façon Money) ---------- */
+let regAccount="";
+let txFilter={category:"", month:"", q:""};
+function renderTransactions(){
+  const q=txFilter.q.toLowerCase();
+  const list=db.transactions
+    .filter(t=>(!regAccount||t.account===regAccount)
+      &&(!txFilter.category||t.category===txFilter.category)
+      &&(!txFilter.month||monthKey(t.date)===txFilter.month)
+      &&(!q||(t.payee||"").toLowerCase().includes(q)||(t.notes||"").toLowerCase().includes(q)))
+    .sort((a,b)=>a.date.localeCompare(b.date));
+  let running=regAccount?(Number((db.accounts.find(a=>a.id===regAccount)||{initial:0}).initial)||0)
+                        :db.accounts.reduce((s,a)=>s+(Number(a.initial)||0),0);
+  const rows=list.map(t=>{
+    running=Math.round((running+t.amount)*100)/100;
+    const pay=t.amount<0?fmt(-t.amount):"";
+    const dep=t.amount>0?fmt(t.amount):"";
+    return `<tr>
+      <td>${frDate(t.date)}</td>
+      <td class="payee" onclick="openTx('${t.id}')">${esc(t.payee)}
+        ${t.splits&&t.splits.length?'<span class="badge blue">ventilé</span>':''}
+        ${isTransfer(t)?'<span class="badge">virement</span>':''}
+      </td>
+      <td><span class="badge">${esc(t.splits&&t.splits.length?"(ventilation)":catName(t.category))}</span></td>
+      <td class="center">${t.cleared?"R":""}</td>
+      <td class="amount">${pay}</td>
+      <td class="amount">${dep}</td>
+      <td class="amount ${running<0?'neg':'pos'}"><strong>${fmt(running)}</strong></td>
+      <td class="right">
+        <button class="btn small ghost" onclick="toggleCleared('${t.id}')" title="Pointer">${t.cleared?"✓":"○"}</button>
+        <button class="btn small ghost" onclick="openSplit('${t.id}')" title="Ventiler">V</button>
+        <button class="btn small ghost" onclick="openTx('${t.id}')">✏️</button>
+        <button class="btn small ghost" onclick="deleteTx('${t.id}')">🗑</button>
+      </td></tr>`;
+  }).join("");
+  const monthOpts=[...new Set([...db.transactions.map(t=>monthKey(t.date)), currentMonth()])].sort().reverse();
+  return `
+    <h1>${regAccount?"Registre — "+esc(accName(regAccount)):"Registre — tous les comptes"}</h1>
+    <div class="toolbar">
+      <select onchange="regAccount=this.value;render()">
+        <option value="">— Tous les comptes —</option>
+        ${db.accounts.map(a=>`<option value="${a.id}" ${regAccount===a.id?"selected":""}>${esc(a.name)}</option>`).join("")}
+      </select>
+      <input placeholder="Rechercher (tiers, notes)…" value="${esc(txFilter.q)}" oninput="txFilter.q=this.value;render()">
+      <select onchange="txFilter.category=this.value;render()">
+        <option value="">— Toutes catégories —</option>
+        ${db.categories.map(c=>`<option value="${c.id}" ${txFilter.category===c.id?"selected":""}>${esc(c.name)}</option>`).join("")}
+      </select>
+      <select onchange="txFilter.month=this.value;render()">
+        <option value="">— Tous les mois —</option>
+        ${monthOpts.map(mk=>`<option value="${mk}" ${txFilter.month===mk?"selected":""}>${monthLabel(mk)}</option>`).join("")}
+      </select>
+      ${regAccount?`<button class="btn ghost" onclick="openReconcile('${regAccount}')">Rapprocher</button>`:""}
+      <span class="spacer"></span>
+      <button class="btn ghost" onclick="importBank()">⬆️ Importer relevé</button>
+      <button class="btn ghost" onclick="openTransfer()">⇄ Virement</button>
+      <button class="btn" onclick="openTx()">+ Nouvelle opération</button>
+    </div>
+    <table><thead><tr>
+      <th>Date</th><th>Tiers</th><th>Catégorie</th><th class="center">R</th>
+      <th class="right">Paiement</th><th class="right">Dépôt</th><th class="right">Solde</th><th class="right">Actions</th>
+    </tr></thead>
+    <tbody>${rows||`<tr><td colspan="8" class="empty">Aucune opération ne correspond</td></tr>`}</tbody>
+    <tfoot><tr><td colspan="6">Solde final — ${list.length} opération(s)</td>
+      <td class="amount ${running<0?'neg':'pos'}">${fmt(running)}</td><td></td></tr></tfoot></table>`;
+}
+window.toggleCleared=function(id){
+  const t=db.transactions.find(x=>x.id===id);
+  t.cleared=!t.cleared; save(); render();
+};
+
+/* ---------- Calendrier ---------- */
+let calMonth=currentMonth();
+function calShift(n){
+  const p=calMonth.split("-").map(Number);
+  const d=new Date(p[0],p[1]-1+n,1);
+  calMonth=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+  render();
+}
+window.calShift=calShift;
+function renderCalendar(){
+  const p=calMonth.split("-").map(Number);
+  const first=new Date(p[0],p[1]-1,1);
+  const offset=(first.getDay()+6)%7;
+  const days=new Date(p[0],p[1],0).getDate();
+  const byDay={};
+  db.transactions.forEach(t=>{
+    if(monthKey(t.date)===calMonth){
+      const dd=t.date.slice(8);
+      byDay[dd]=byDay[dd]||{sum:0,n:0};
+      byDay[dd].sum+=t.amount; byDay[dd].n++;
+    }
+  });
+  let cells="";
+  for(let i=0;i<offset;i++) cells+="<div></div>";
+  for(let d=1;d<=days;d++){
+    const iso=calMonth+"-"+String(d).padStart(2,"0");
+    const info=byDay[String(d).padStart(2,"0")];
+    cells+=`<div class="calday ${iso===todayISO()?'today':''}">
+      <div class="dnum">${d}</div>
+      <div class="sum" style="${info&&info.sum<0?'color:var(--red)':'color:var(--green)'}">${info?fmt(info.sum):""}</div>
+      <div class="hint" style="margin:0">${info?info.n+" op.":""}</div>
+    </div>`;
+  }
+  const f=monthFlow(calMonth);
+  return `
+    <h1>Calendrier — ${monthLabel(calMonth)}</h1>
+    <div class="toolbar">
+      <button class="btn ghost" onclick="calShift(-1)">◀ Mois précédent</button>
+      <button class="btn ghost" onclick="calShift(1)">Mois suivant ▶</button>
+      <span class="spacer"></span>
+      <span class="badge">Revenus : ${fmt(f.inc)}</span>
+      <span class="badge">Dépenses : ${fmt(f.exp)}</span>
+      <span class="badge">Solde : <span class="${f.inc-f.exp>=0?'pos':'neg'}">${fmt(f.inc-f.exp)}</span></span>
+    </div>
+    <div class="calgrid">
+      ${["lun","mar","mer","jeu","ven","sam","dim"].map(d=>`<div class="calhead">${d}</div>`).join("")}
+      ${cells}
+    </div>`;
+}
+
+/* ---------- Budgets ---------- */
+function renderBudgets(){
+  const mk=currentMonth();
+  const spend=spendByCategory(mk);
+  const b=db.budgets[mk]||{};
+  const expCats=db.categories.filter(c=>c.type==="depense");
+  let rows=expCats.map(c=>{
+    const budget=Number(b[c.id])||0;
+    const spent=spend[c.id]||0;
+    const pct=budget>0?Math.min(100,Math.round(spent/budget*100)):0;
+    const cls=spent>budget?"over":(pct>80?"warn":"");
+    return `<tr>
+      <td>${esc(c.name)}</td>
+      <td class="amount">${budget?fmt(budget):"—"}</td>
+      <td class="amount ${spent>budget?'neg':''}">${fmt(spent)}</td>
+      <td style="min-width:180px">
+        ${budget?`<div class="bar"><i class="${cls}" style="width:${pct}%"></i></div><span class="badge">${pct}%</span>`:""}
+      </td>
+      <td class="right"><button class="btn small ghost" onclick="setBudget('${mk}','${c.id}')">Définir</button></td>
+    </tr>`;
+  }).join("");
+  const totalBudget=expCats.reduce((s,c)=>s+(Number(b[c.id])||0),0);
+  const totalSpent=expCats.reduce((s,c)=>s+(spend[c.id]||0),0);
+  return `
+    <h1>Budgets — ${monthLabel(mk)}</h1>
+    <div class="cards">
+      <div class="card"><div class="label">Budget total</div><div class="value">${fmt(totalBudget)}</div></div>
+      <div class="card"><div class="label">Dépensé</div><div class="value ${totalSpent>totalBudget?'neg':''}">${fmt(totalSpent)}</div></div>
+      <div class="card"><div class="label">Restant</div><div class="value ${totalBudget-totalSpent<0?'neg':'pos'}">${fmt(totalBudget-totalSpent)}</div></div>
+    </div>
+    <div class="toolbar"><span class="spacer"></span>
+      <button class="btn ghost" onclick="copyPrevBudget()">📋 Copier le mois précédent</button></div>
+    <table><thead><tr><th>Catégorie</th><th class="right">Budget</th><th class="right">Dépensé</th><th>Progression</th><th class="right">Actions</th></tr></thead>
+    <tbody>${rows}</tbody></table>`;
+}
+window.copyPrevBudget=function(){
+  const mk=currentMonth(), pm=prevMonth(mk);
+  db.budgets[mk]=Object.assign({}, db.budgets[pm]||{});
+  save(); render();
+};
+
+/* ---------- Objectifs d'épargne ---------- */
+function renderGoals(){
+  let html=db.goals.map(g=>{
+    const pct=g.target>0?Math.min(100,Math.round(g.saved/g.target*100)):0;
+    const late=g.deadline && g.deadline<todayISO() && pct<100;
+    return `<div class="goal">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <div><strong>${esc(g.name)}</strong>
+          ${g.accountId?`<span class="badge">${esc(accName(g.accountId))}</span>`:""}
+          ${g.deadline?`<span class="badge ${late?'neg':''}">échéance : ${frDate(g.deadline)}</span>`:""}
+        </div>
+        <div>
+          <button class="btn small" onclick="fundGoal('${g.id}')">Alimenter</button>
+          <button class="btn small ghost" onclick="openGoal('${g.id}')">Modifier</button>
+          <button class="btn small ghost" onclick="deleteGoal('${g.id}')">Supprimer</button>
+        </div>
+      </div>
+      <div class="bar" style="margin-top:12px"><i class="${pct>=100?'ok':''}" style="width:${pct}%"></i></div>
+      <div style="display:flex;justify-content:space-between;margin-top:6px" class="hint">
+        <span>${fmt(g.saved)} sur ${fmt(g.target)}</span><span>${pct}%</span>
+      </div>
+    </div>`;
+  }).join("");
+  return `
+    <h1>Objectifs d'épargne</h1>
+    <p class="hint">Suivez vos projets (vacances, fonds d'urgence, achat…) et alimentez-les par virement.</p>
+    <div class="toolbar"><span class="spacer"></span><button class="btn" onclick="openGoal()">+ Nouvel objectif</button></div>
+    ${html||`<p class="empty">Aucun objectif pour l'instant.</p>`}`;
+}
+window.openGoal=function(id){
+  const g=id?db.goals.find(x=>x.id===id):null;
+  const d=g||{name:"",target:0,saved:0,accountId:"",deadline:""};
+  modal(`
+    <h3>${g?"Modifier l'objectif":"Nouvel objectif"}</h3>
+    <label>Nom</label><input id="gName" value="${esc(d.name)}">
+    <div class="row">
+      <div><label>Montant cible</label><input id="gTarget" type="number" step="0.01" value="${d.target}"></div>
+      <div><label>Déjà épargné</label><input id="gSaved" type="number" step="0.01" value="${d.saved}"></div>
+    </div>
+    <div class="row">
+      <div><label>Compte d'épargne associé (optionnel)</label>
+        <select id="gAccount"><option value="">— aucun —</option>
+        ${db.accounts.map(a=>`<option value="${a.id}" ${d.accountId===a.id?"selected":""}>${esc(a.name)}</option>`).join("")}</select></div>
+      <div><label>Échéance (optionnelle)</label><input id="gDeadline" type="date" value="${esc(d.deadline||"")}"></div>
+    </div>
+    <div class="actions">
+      <button class="btn ghost" onclick="closeModal()">Annuler</button>
+      <button class="btn" onclick="saveGoal('${id||""}')">Enregistrer</button>
+    </div>`);
+};
+window.saveGoal=function(id){
+  const g={
+    name:document.getElementById("gName").value.trim(),
+    target:parseFloat(document.getElementById("gTarget").value)||0,
+    saved:parseFloat(document.getElementById("gSaved").value)||0,
+    accountId:document.getElementById("gAccount").value,
+    deadline:document.getElementById("gDeadline").value
+  };
+  if(!g.name) return alert("Le nom est obligatoire.");
+  if(id) Object.assign(db.goals.find(x=>x.id===id),g);
+  else db.goals.push(Object.assign({id:uid()},g));
+  save(); closeModal(); render();
+};
+window.deleteGoal=function(id){
+  if(!confirm("Supprimer cet objectif ?")) return;
+  db.goals=db.goals.filter(g=>g.id!==id);
+  save(); render();
+};
+window.fundGoal=function(id){
+  const g=db.goals.find(x=>x.id===id);
+  modal(`
+    <h3>Alimenter « ${esc(g.name)} »</h3>
+    <label>Montant</label><input id="fgAmount" type="number" step="0.01" value="100">
+    <label>Compte à débiter</label>
+    <select id="fgFrom"><option value="">— aucun (déjà compté) —</option>
+      ${db.accounts.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join("")}</select>
+    <div class="actions">
+      <button class="btn ghost" onclick="closeModal()">Annuler</button>
+      <button class="btn" onclick="doFundGoal('${id}')">Valider</button>
+    </div>`);
+};
+window.doFundGoal=function(id){
+  const g=db.goals.find(x=>x.id===id);
+  const amount=parseFloat(document.getElementById("fgAmount").value)||0;
+  const from=document.getElementById("fgFrom").value;
+  if(amount<=0) return alert("Montant invalide.");
+  if(from && g.accountId && from!==g.accountId){
+    createTransfer(from, g.accountId, todayISO(), amount, "Objectif : "+g.name);
+  }
+  g.saved=Math.min(g.target, g.saved+amount);
+  save(); closeModal(); render();
+};
+
+/* ---------- Échéancier ---------- */
+function renderScheduled(){
+  let rows=db.scheduled.map(s=>`
+    <tr style="${s.active?'':'opacity:.45'}">
+      <td><strong>${esc(s.label)}</strong></td>
+      <td>${esc(accName(s.account))}</td>
+      <td><span class="badge">${esc(catName(s.category))}</span></td>
+      <td class="amount ${s.amount<0?'neg':'pos'}">${fmt(s.amount)}</td>
+      <td class="right">le ${s.day} de chaque mois</td>
+      <td class="right">${s.lastRun?("dernier : "+frDate(s.lastRun)):"—"}</td>
+      <td class="right">
+        <button class="btn small ghost" onclick="runScheduled('${s.id}')">Pointer</button>
+        <button class="btn small ghost" onclick="toggleScheduled('${s.id}')">${s.active?"Désactiver":"Activer"}</button>
+        <button class="btn small ghost" onclick="openScheduled('${s.id}')">✏️</button>
+        <button class="btn small ghost" onclick="deleteScheduled('${s.id}')">🗑</button>
+      </td></tr>`).join("");
+  return `
+    <h1>Échéancier (opérations récurrentes)</h1>
+    <p class="hint">Les échéances dues sont proposées automatiquement à l'ouverture de l'application.</p>
+    <div class="toolbar"><span class="spacer"></span><button class="btn" onclick="openScheduled()">+ Nouvelle échéance</button></div>
+    <table><thead><tr><th>Libellé</th><th>Compte</th><th>Catégorie</th><th class="right">Montant</th><th>Fréquence</th><th>Historique</th><th class="right">Actions</th></tr></thead>
+    <tbody>${rows||`<tr><td colspan="7" class="empty">Aucune échéance</td></tr>`}</tbody></table>`;
+}
+
+/* ---------- Placements ---------- */
+function renderInvest(){
+  const val=investValue(), cost=investCost(), pl=val-cost;
+  let rows=db.assets.map(a=>{
+    const v=(a.qty||0)*(a.price||0);
+    const p=(a.qty||0)*((a.price||0)-(a.pru||0));
+    return `<tr>
+      <td><strong>${esc(a.name)}</strong><br><span class="badge">${esc(a.kind)}</span></td>
+      <td class="amount">${a.qty}</td>
+      <td class="amount">${fmt(a.pru)}</td>
+      <td class="amount">${fmt(a.price)}</td>
+      <td class="amount">${fmt(v)}</td>
+      <td class="amount ${p>=0?'pos':'neg'}">${fmt(p)}</td>
+      <td class="right">
+        <button class="btn small ghost" onclick="openAsset('${a.id}')">Cours / modifier</button>
+        <button class="btn small ghost" onclick="deleteAsset('${a.id}')">🗑</button>
+      </td></tr>`;
+  }).join("");
+  return `
+    <h1>Placements</h1>
+    <div class="cards">
+      <div class="card"><div class="label">Valeur totale</div><div class="value">${fmt(val)}</div></div>
+      <div class="card"><div class="label">Capital investi</div><div class="value">${fmt(cost)}</div></div>
+      <div class="card"><div class="label">Plus / moins-value latente</div><div class="value ${pl>=0?'pos':'neg'}">${fmt(pl)}</div></div>
+    </div>
+    <div class="toolbar"><span class="spacer"></span><button class="btn" onclick="openAsset()">+ Nouveau titre</button></div>
+    <table><thead><tr><th>Titre</th><th class="right">Quantité</th><th class="right">PRU</th><th class="right">Cours actuel</th><th class="right">Valeur</th><th class="right">+/-value latente</th><th class="right">Actions</th></tr></thead>
+    <tbody>${rows||`<tr><td colspan="7" class="empty">Aucun placement suivi</td></tr>`}</tbody></table>
+    <p class="hint">Les cours sont saisis manuellement ; la valeur est intégrée au patrimoine net.</p>`;
+}
+window.openAsset=function(id){
+  const a=id?db.assets.find(x=>x.id===id):null;
+  const d=a||{name:"",kind:"ETF",qty:0,pru:0,price:0};
+  modal(`
+    <h3>${a?"Modifier le titre":"Nouveau titre"}</h3>
+    <label>Nom</label><input id="asName" value="${esc(d.name)}">
+    <div class="row">
+      <div><label>Type</label>
+        <select id="asKind">${["ETF","Action","Obligation","Crypto","Or","Fonds","Autre"].map(k=>`<option ${d.kind===k?"selected":""}>${k}</option>`).join("")}</select></div>
+      <div><label>Quantité</label><input id="asQty" type="number" step="any" value="${d.qty}"></div>
+    </div>
+    <div class="row">
+      <div><label>Prix de revient unitaire</label><input id="asPru" type="number" step="any" value="${d.pru}"></div>
+      <div><label>Cours actuel</label><input id="asPrice" type="number" step="any" value="${d.price}"></div>
+    </div>
+    <div class="actions">
+      <button class="btn ghost" onclick="closeModal()">Annuler</button>
+      <button class="btn" onclick="saveAsset('${id||""}')">Enregistrer</button>
+    </div>`);
+};
+window.saveAsset=function(id){
+  const a={
+    name:document.getElementById("asName").value.trim(),
+    kind:document.getElementById("asKind").value,
+    qty:parseFloat(document.getElementById("asQty").value)||0,
+    pru:parseFloat(document.getElementById("asPru").value)||0,
+    price:parseFloat(document.getElementById("asPrice").value)||0
+  };
+  if(!a.name) return alert("Le nom est obligatoire.");
+  if(id) Object.assign(db.assets.find(x=>x.id===id),a);
+  else db.assets.push(Object.assign({id:uid()},a));
+  save(); closeModal(); render();
+};
+window.deleteAsset=function(id){
+  if(!confirm("Supprimer ce titre ?")) return;
+  db.assets=db.assets.filter(a=>a.id!==id);
+  save(); render();
+};
+
+/* ---------- Rapports ---------- */
+function renderReports(){
+  const months=[...new Set(db.transactions.map(t=>monthKey(t.date)))].sort().slice(-12);
+  let total="";
+  if(months.length){
+    const inc=months.reduce((s,mk)=>s+monthFlow(mk).inc,0);
+    const exp=months.reduce((s,mk)=>s+monthFlow(mk).exp,0);
+    total=`<tr><td><strong>Total</strong></td><td class="amount pos"><strong>${fmt(inc)}</strong></td>
+      <td class="amount neg"><strong>${fmt(exp)}</strong></td>
+      <td class="amount ${inc-exp>=0?'pos':'neg'}"><strong>${fmt(inc-exp)}</strong></td></tr>`;
+  }
+  return `
+    <h1>Rapports</h1>
+    <div class="charts">
+      <div>
+        <h2>Répartition des dépenses (mois courant)</h2>
+        <canvas class="chart" id="rCat"></canvas><div class="legend" id="rLegend"></div>
+      </div>
+      <div>
+        <h2>Évolution du patrimoine net</h2>
+        <canvas class="chart" id="rNet"></canvas>
+      </div>
+      <div>
+        <h2>Revenus vs dépenses</h2>
+        <canvas class="chart" id="rFlow"></canvas>
+        <div class="legend">
+          <span><i style="background:var(--green)"></i>Revenus</span>
+          <span><i style="background:var(--red)"></i>Dépenses</span>
+        </div>
+      </div>
+      <div>
+        <h2>Top tiers (dépenses, 12 derniers mois)</h2>
+        <canvas class="chart" id="rPayee"></canvas>
+      </div>
+    </div>
+    <h2>Détail mensuel</h2>
+    <table><thead><tr><th>Mois</th><th class="right">Revenus</th><th class="right">Dépenses</th><th class="right">Solde</th></tr></thead><tbody>
+      ${[...months].reverse().map(mk=>{
+        const f=monthFlow(mk);
+        return `<tr><td>${monthLabel(mk)}</td><td class="amount pos">${fmt(f.inc)}</td>
+          <td class="amount neg">${fmt(f.exp)}</td><td class="amount ${f.inc-f.exp>=0?'pos':'neg'}">${fmt(f.inc-f.exp)}</td></tr>`;
+      }).join("")}
+      ${total||`<tr><td colspan="4" class="empty">Pas encore de données</td></tr>`}
+    </tbody></table>`;
+}
+
+/* ---------- Données & réglages ---------- */
+function renderData(){
+  return `
+    <h1>Données &amp; réglages</h1>
+    <div class="cards">
+      <div class="card"><div class="label">Opérations</div><div class="value">${db.transactions.length}</div></div>
+      <div class="card"><div class="label">Comptes</div><div class="value">${db.accounts.length}</div></div>
+      <div class="card"><div class="label">Règles</div><div class="value">${db.rules.length}</div></div>
+      <div class="card"><div class="label">Échéances actives</div><div class="value">${db.scheduled.filter(s=>s.active).length}</div></div>
+    </div>
+
+    <h2>Réglages</h2>
+    <table><tbody>
+      <tr><td>Devise</td>
+        <td class="right"><select onchange="db.settings.devise=this.value;save();render()">
+          ${["€","$","£","CHF","CAD","MAD","XOF"].map(d=>`<option ${db.settings.devise===d?"selected":""}>${d}</option>`).join("")}
+        </select></td></tr>
+      <tr><td>Thème</td>
+        <td class="right"><button class="btn small ghost" onclick="toggleTheme()">Basculer clair / sombre</button></td></tr>
+      <tr><td>Verrouillage par code</td>
+        <td class="right">${db.settings.pin
+          ?`<button class="btn small danger" onclick="removePin()">Supprimer le code</button>`
+          :`<button class="btn small ghost" onclick="setPin()">Définir un code</button>`}</td></tr>
+    </tbody></table>
+
+    <h2>Règles d'auto-catégorisation</h2>
+    <p class="hint">Lors d'un import ou d'une saisie, le libellé du tiers est comparé à ces motifs (sans tenir compte de la casse) pour proposer la catégorie.</p>
+    <table><tbody>
+      ${db.rules.map(r=>`<tr><td>${esc(r.pattern)}</td><td><span class="badge">${esc(catName(r.categoryId))}</span></td>
+        <td class="right"><button class="btn small ghost" onclick="deleteRule('${r.id}')">🗑</button></td></tr>`).join("")
+        ||`<tr><td class="empty">Aucune règle</td></tr>`}
+    </tbody></table>
+    <div class="toolbar" style="margin-top:10px"><span class="spacer"></span>
+      <button class="btn ghost" onclick="openRule()">+ Nouvelle règle</button></div>
+
+    <h2>Sauvegardes</h2>
+    <p class="hint">Toutes vos données restent sur votre machine (stockage local du navigateur). Exportez régulièrement une sauvegarde.</p>
+    <div class="toolbar">
+      <button class="btn" onclick="exportJSON()">⬇️ Exporter (JSON)</button>
+      <button class="btn ghost" onclick="document.getElementById('importFile').click()">⬆️ Importer (JSON)</button>
+      <button class="btn ghost" onclick="exportCSV()">⬇️ Opérations (CSV)</button>
+      <button class="btn ghost" onclick="exportQIF()">⬇️ Opérations (QIF)</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(this)">
+      <span class="spacer"></span>
+      <button class="btn danger" onclick="resetAll('blank')">Repartir d’une base vierge (tout effacer)</button>
+        <button class="btn ghost" onclick="resetAll()">Recharger la démonstration</button>
+    </div>`;
+}
+
+/* ================= Graphiques ================= */
+function setupCanvas(cv){
+  const dpr=window.devicePixelRatio||1;
+  const w=cv.clientWidth, h=cv.clientHeight;
+  cv.width=w*dpr; cv.height=h*dpr;
+  const ctx=cv.getContext("2d");
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,w,h);
+  return {ctx:ctx,w:w,h:h};
+}
+function cssVar(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+function chartMuted(){ return cssVar("--muted")||"#8fa0c0"; }
+function chartText(){ return cssVar("--text")||"#1b2a40"; }
+function chartLine(){ return cssVar("--line")||"#c2d2e8"; }
+function donut(canvasId, legendId, items){
+  const cv=document.getElementById(canvasId); if(!cv) return;
+  const c=setupCanvas(cv);
+  const total=items.reduce((s,i)=>s+i.value,0);
+  const lg=document.getElementById(legendId);
+  if(lg) lg.innerHTML=items.map(i=>`<span><i style="background:${i.color}"></i>${esc(i.label)} — ${fmt(i.value)}</span>`).join("");
+  if(!total){
+    c.ctx.fillStyle=chartMuted(); c.ctx.font="14px sans-serif"; c.ctx.textAlign="center";
+    c.ctx.fillText("Aucune dépense sur la période", c.w/2, c.h/2); return;
+  }
+  const cx=c.w/2, cy=c.h/2, R=Math.min(c.w,c.h)/2-14, r=R*.58;
+  let a=-Math.PI/2;
+  for(const it of items){
+    const ang=it.value/total*Math.PI*2;
+    c.ctx.beginPath(); c.ctx.moveTo(cx+Math.cos(a)*r, cy+Math.sin(a)*r);
+    c.ctx.arc(cx,cy,R,a,a+ang); c.ctx.closePath();
+    c.ctx.fillStyle=it.color; c.ctx.fill();
+    a+=ang;
+  }
+  c.ctx.fillStyle=chartText(); c.ctx.font="bold 16px sans-serif"; c.ctx.textAlign="center";
+  c.ctx.fillText(fmt(total), cx, cy+5);
+}
+function barsFlow(canvasId, keys, incs, exps){
+  const cv=document.getElementById(canvasId); if(!cv) return;
+  const c=setupCanvas(cv);
+  if(!keys.length){
+    c.ctx.fillStyle=chartMuted(); c.ctx.font="14px sans-serif"; c.ctx.textAlign="center";
+    c.ctx.fillText("Pas encore de données", c.w/2, c.h/2); return;
+  }
+  const max=Math.max(...incs,...exps,1)*1.15;
+  const padL=8, padB=34, padT=14;
+  const bw=(c.w-padL-8)/keys.length;
+  c.ctx.font="10.5px sans-serif"; c.ctx.textAlign="center";
+  keys.forEach((k,i)=>{
+    const x=padL+i*bw;
+    const hi=incs[i]/max*(c.h-padT-padB);
+    const he=exps[i]/max*(c.h-padT-padB);
+    c.ctx.fillStyle=cssVar("--green")||"#1e7d46"; c.ctx.fillRect(x+2, c.h-padB-hi, bw/2-4, hi);
+    c.ctx.fillStyle=cssVar("--red")||"#b03232"; c.ctx.fillRect(x+bw/2+2, c.h-padB-he, bw/2-4, he);
+    c.ctx.fillStyle=chartMuted();
+    const p=k.split("-");
+    c.ctx.fillText(p[1]+"/"+p[0].slice(2), x+bw/2, c.h-12);
+  });
+}
+function lineNet(canvasId, keys, values){
+  const cv=document.getElementById(canvasId); if(!cv) return;
+  const c=setupCanvas(cv);
+  if(!keys.length){
+    c.ctx.fillStyle=chartMuted(); c.ctx.font="14px sans-serif"; c.ctx.textAlign="center";
+    c.ctx.fillText("Pas encore de données", c.w/2, c.h/2); return;
+  }
+  const padL=10, padR=10, padT=16, padB=30;
+  const min=Math.min(...values,0), max=Math.max(...values,1);
+  const X=i=>padL+i*(c.w-padL-padR)/Math.max(1,keys.length-1);
+  const Y=v=>padT+(max-v)/((max-min)||1)*(c.h-padT-padB);
+  c.ctx.strokeStyle=chartLine();
+  c.ctx.beginPath(); c.ctx.moveTo(padL,Y(0)); c.ctx.lineTo(c.w-padR,Y(0)); c.ctx.stroke();
+  c.ctx.strokeStyle=cssVar("--accent")||"#2f6fb5"; c.ctx.lineWidth=2.4; c.ctx.beginPath();
+  values.forEach((v,i)=> i?c.ctx.lineTo(X(i),Y(v)):c.ctx.moveTo(X(i),Y(v)));
+  c.ctx.stroke();
+  values.forEach((v,i)=>{ c.ctx.beginPath(); c.ctx.arc(X(i),Y(v),3.4,0,7); c.ctx.fillStyle=cssVar("--accent2")||"#2c5c99"; c.ctx.fill(); });
+  c.ctx.fillStyle=chartMuted(); c.ctx.font="10.5px sans-serif"; c.ctx.textAlign="center";
+  keys.forEach((k,i)=>{
+    if(keys.length>8 && i%Math.ceil(keys.length/8)!==0) return;
+    const p=k.split("-");
+    c.ctx.fillText(p[1]+"/"+p[0].slice(2), X(i), c.h-10);
+  });
+}
+function topPayees(){
+  const cutoff=new Date(); cutoff.setMonth(cutoff.getMonth()-12);
+  const map={};
+  for(const t of db.transactions){
+    if(t.amount>=0 || isTransfer(t)) continue;
+    if(new Date(t.date)<cutoff) continue;
+    const p=t.payee||"—";
+    map[p]=(map[p]||0)-t.amount;
+  }
+  return Object.entries(map).sort((a,b)=>b[1]-a[1]).slice(0,7)
+    .map(pair=>({label:pair[0], value:pair[1]}));
+}
+function afterRender(){
+  if(view==="home"){
+    const spend=spendByCategory(currentMonth());
+    let i=0;
+    donut("catChart","catLegend",
+      Object.entries(spend).sort((a,b)=>b[1]-a[1])
+        .map(pair=>({label:catName(pair[0]), value:pair[1], color:CAT_COLORS[i++%CAT_COLORS.length]})));
+    const keys=[]; const incs=[]; const exps=[];
+    const now=new Date();
+    for(let m=5;m>=0;m--){
+      const d=new Date(now.getFullYear(), now.getMonth()-m, 1);
+      const mk=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+      const f=monthFlow(mk);
+      keys.push(mk); incs.push(f.inc); exps.push(f.exp);
+    }
+    barsFlow("histChart", keys, incs, exps);
+  }
+  if(view==="reports"){
+    const spend=spendByCategory(currentMonth());
+    let i=0;
+    donut("rCat","rLegend",
+      Object.entries(spend).sort((a,b)=>b[1]-a[1])
+        .map(pair=>({label:catName(pair[0]), value:pair[1], color:CAT_COLORS[i++%CAT_COLORS.length]})));
+    const months=[...new Set(db.transactions.map(t=>monthKey(t.date)))].sort().slice(-18);
+    lineNet("rNet", months, months.map(mk=>netWorth(monthEnd(mk))));
+    barsFlow("rFlow", months, months.map(mk=>monthFlow(mk).inc), months.map(mk=>monthFlow(mk).exp));
+    const tp=topPayees();
+    const cv=document.getElementById("rPayee");
+    if(cv){
+      const c=setupCanvas(cv);
+      if(!tp.length){
+        c.ctx.fillStyle=chartMuted(); c.ctx.font="14px sans-serif"; c.ctx.textAlign="center";
+        c.ctx.fillText("Pas encore de données", c.w/2, c.h/2);
+      }else{
+        const max=Math.max(...tp.map(t=>t.value));
+        const bh=c.h/tp.length;
+        c.ctx.textAlign="left";
+        tp.forEach((t,idx)=>{
+          const y=idx*bh;
+          c.ctx.fillStyle=chartMuted(); c.ctx.font="11px sans-serif";
+          c.ctx.fillText(t.label.slice(0,24), 8, y+13);
+          const bw=(t.value/max)*(c.w-140);
+          c.ctx.fillStyle=CAT_COLORS[idx%CAT_COLORS.length];
+          c.ctx.fillRect(8, y+18, Math.max(2,bw), bh-26);
+          c.ctx.fillStyle=chartText(); c.ctx.font="11px sans-serif";
+          c.ctx.fillText(fmt(t.value), 8+Math.max(2,bw)+8, y+30);
+        });
+      }
+    }
+  }
+}
+window.addEventListener("resize", ()=>{ if(db) afterRender(); });
+
+/* ================= Modales ================= */
+function closeModal(){ const o=document.querySelector(".overlay"); if(o) o.remove(); }
+window.closeModal=closeModal;
+function modal(html, wide){
+  closeModal();
+  const o=document.createElement("div");
+  o.className="overlay";
+  o.innerHTML=`<div class="modal" ${wide?'style="width:min(720px,96vw)"':""} onclick="event.stopPropagation()">${html}</div>`;
+  o.onclick=closeModal;
+  document.body.appendChild(o);
+}
+
+/* --- Comptes --- */
+window.openAccount=function(id){
+  const a=id?db.accounts.find(x=>x.id===id):null;
+  modal(`
+    <h3>${a?"Modifier le compte":"Nouveau compte"}</h3>
+    <label>Nom</label><input id="accEditName" value="${esc(a?a.name:"")}">
+    <div class="row">
+      <div><label>Type</label>
+        <select id="accEditType">
+          ${["Courant","Épargne","Crédit","Espèces","Placement","Autre"].map(t=>`<option ${a&&a.type===t?"selected":""}>${t}</option>`).join("")}
+        </select></div>
+      <div><label>Solde initial (accepte 1500,75)</label><input id="accEditInit" type="text" inputmode="decimal" value="${a?String(a.initial).replace(".",","):"0"}"></div>
+    </div>
+    <p id="accEditErr" style="color:var(--red);font-size:12.5px;display:none"></p>
+    <div class="actions">
+      <button class="btn ghost" onclick="closeModal()">Annuler</button>
+      <button class="btn" onclick="saveAccount('${id||""}')">Enregistrer</button>
+    </div>`);
+};
+window.saveAccount=function(id){
+  const errEl=document.getElementById("accEditErr");
+  const showErr=m=>{ if(errEl){ errEl.textContent=m; errEl.style.display="block"; } else alert(m); };
+  const nameEl=document.getElementById("accEditName");
+  if(!nameEl) return;
+  const name=nameEl.value.trim();
+  if(!name) return showErr("Le nom du compte est obligatoire.");
+  const type=document.getElementById("accEditType").value;
+  const initial=numFR(document.getElementById("accEditInit").value);
+  if(id){ Object.assign(db.accounts.find(a=>a.id===id),{name:name,type:type,initial:initial}); }
+  else db.accounts.push({id:uid(),name:name,type:type,initial:initial});
+  save(); closeModal(); render();
+};
+window.createFirstAccount=function(){
+  const name=document.getElementById("firstAccName").value.trim();
+  const errEl=document.getElementById("firstAccErr");
+  if(!name){ errEl.textContent="Donnez un nom à votre compte."; return; }
+  const type=document.getElementById("firstAccType").value;
+  const initial=numFR(document.getElementById("firstAccInit").value);
+  db.accounts.push({id:uid(),name:name,type:type,initial:initial});
+  save(); view="register"; regAccount=db.accounts[0].id; syncTabs(); render();
+};
+window.deleteAccount=function(id){
+  const used=db.transactions.some(t=>t.account===id)||db.scheduled.some(s=>s.account===id);
+  const acc=db.accounts.find(a=>a.id===id);
+  if(!acc) return;
+  if(!confirm(`Supprimer le compte « ${acc.name} » ?${used?"\nAttention : des opérations y sont rattachées et seront supprimées.":""}`)) return;
+  db.accounts=db.accounts.filter(a=>a.id!==id);
+  db.transactions=db.transactions.filter(t=>t.account!==id);
+  db.scheduled=db.scheduled.filter(s=>s.account!==id);
+  db.goals.forEach(g=>{ if(g.accountId===id) g.accountId=""; });
+  save(); render();
+};
+
+/* --- Rapprochement bancaire --- */
+window.openReconcile=function(accId){
+  const acc=db.accounts.find(a=>a.id===accId);
+  const txs=db.transactions.filter(t=>t.account===accId).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,200);
+  modal(`
+    <h3>Rapprochement — ${esc(acc.name)}</h3>
+    <label>Solde du relevé bancaire</label>
+    <input id="rcStatement" type="number" step="0.01" value="${accountBalance(accId,null,true)}" oninput="rcUpdate('${accId}')">
+    <p class="hint">Cochez les opérations qui figurent sur le relevé. L'écart doit tomber à 0.</p>
+    <div style="max-height:280px;overflow:auto">
+    <table><tbody>
+      ${txs.map(t=>`<tr>
+        <td style="width:36px" class="center"><input type="checkbox" class="rcBox" data-tx="${t.id}" ${t.cleared?"checked":""} onchange="rcUpdate('${accId}')"></td>
+        <td>${frDate(t.date)}</td><td>${esc(t.payee)}</td>
+        <td class="amount ${t.amount<0?'neg':'pos'}">${fmt(t.amount)}</td></tr>`).join("")}
+    </tbody></table></div>
+    <div class="cards" style="margin-top:14px">
+      <div class="card"><div class="label">Solde pointé</div><div class="value" id="rcCleared">${fmt(0)}</div></div>
+      <div class="card"><div class="label">Écart avec le relevé</div><div class="value" id="rcDiff">—</div></div>
+    </div>
+    <div class="actions">
+      <button class="btn ghost" onclick="closeModal()">Fermer</button>
+      <button class="btn" onclick="applyReconcile('${accId}')">Valider le rapprochement</button>
+    </div>`, true);
+  rcUpdate(accId);
+};
+window.rcUpdate=function(accId){
+  let cleared=Number(db.accounts.find(a=>a.id===accId).initial)||0;
+  document.querySelectorAll(".rcBox").forEach(b=>{
+    if(b.checked){
+      const t=db.transactions.find(x=>x.id===b.dataset.tx);
+      if(t) cleared+=Number(t.amount)||0;
+    }
+  });
+  const el1=document.getElementById("rcCleared");
+  const el2=document.getElementById("rcDiff");
+  if(el1) el1.textContent=fmt(cleared);
+  const st=parseFloat(document.getElementById("rcStatement").value);
+  if(el2){
+    if(isNaN(st)){ el2.textContent="—"; el2.className="value"; }
+    else{
+      const diff=Math.round((cleared-st)*100)/100;
+      el2.textContent=fmt(diff);
+      el2.className="value "+(Math.abs(diff)<0.005?"pos":"neg");
+    }
+  }
+};
+window.applyReconcile=function(accId){
+  document.querySelectorAll(".rcBox").forEach(b=>{
+    const t=db.transactions.find(x=>x.id===b.dataset.tx);
+    if(t) t.cleared=b.checked;
+  });
+  const st=parseFloat(document.getElementById("rcStatement").value);
+  db.accounts.find(a=>a.id===accId).reconciled=isNaN(st)?0:st;
+  save(); closeModal(); render();
+};
+
+/* --- Opérations --- */
+function applyRules(payee){
+  const p=(payee||"").toLowerCase();
+  for(const r of db.rules){
+    if(p.includes(r.pattern.toLowerCase())) return r.categoryId;
+  }
+  return null;
+}
+window.suggestCat=function(val){
+  const cat=applyRules(val);
+  if(cat){
+    const sel=document.getElementById("txCategory");
+    if(sel) sel.value=cat;
+  }
+};
+window.openTx=function(id){
+  const t=id?db.transactions.find(x=>x.id===id):null;
+  const first=db.accounts[0]?db.accounts[0].id:"";
+  const d=t||{date:todayISO(),account:first,payee:"",category:db.categories[0]?db.categories[0].id:"",amount:0,notes:""};
+  const isSplit=t&&t.splits&&t.splits.length;
+  modal(`
+    <h3>${t?"Modifier l'opération":"Nouvelle opération"}</h3>
+    <div class="row">
+      <div><label>Date</label><input id="txDate" type="date" value="${d.date}"></div>
+      <div><label>Montant (négatif = dépense)</label><input id="txAmount" type="number" step="0.01" value="${d.amount}" ${isSplit?"disabled":""}></div>
+    </div>
+    <label>Tiers</label>
+    <input id="txPayee" list="payeeDatalist" value="${esc(d.payee)}" oninput="suggestCat(this.value)">
+    <datalist id="payeeDatalist">${payeeList().map(p=>`<option value="${esc(p)}">`).join("")}</datalist>
+    <div class="row">
+      <div><label>Compte</label>
+        <select id="txAccount">${db.accounts.map(a=>`<option value="${a.id}" ${d.account===a.id?"selected":""}>${esc(a.name)}</option>`).join("")}</select></div>
+      <div><label>Catégorie</label>
+        <select id="txCategory">${db.categories.map(c=>`<option value="${c.id}" ${d.category===c.id?"selected":""}>${esc(c.name)} (${c.type})</option>`).join("")}</select></div>
+    </div>
+    <label>Notes</label><textarea id="txNotes" rows="2">${esc(d.notes)}</textarea>
+    ${isSplit?`<p class="hint">Cette opération est ventilée : modifiez la ventilation plutôt que le montant.</p>`:""}
+    <div class="actions">
+      <button class="btn ghost" onclick="closeModal()">Annuler</button>
+      <button class="btn" onclick="saveTx('${id||""}')">Enregistrer</button>
+    </div>`);
+  if(d.payee) suggestCat(d.payee);
+};
+window.saveTx=function(id){
+  const amountEl=document.getElementById("txAmount");
+  const old=id?db.transactions.find(x=>x.id===id):null;
+  const oldIsSplit=old&&old.splits&&old.splits.length;
+  const t={
+    date:document.getElementById("txDate").value||todayISO(),
+    payee:document.getElementById("txPayee").value.trim(),
+    account:document.getElementById("txAccount").value,
+    category:document.getElementById("txCategory").value,
+    amount:oldIsSplit?old.amount:(parseFloat(amountEl.value)||0),
+    notes:document.getElementById("txNotes").value.trim()
+  };
+  if(!oldIsSplit && isNaN(parseFloat(amountEl.value))) return alert("Montant invalide.");
+  if(!t.account) return alert("Créez d'abord un compte.");
+  if(id){ Object.assign(old,t); }
+  else db.transactions.push(Object.assign({id:uid(),cleared:false},t));
+  save(); closeModal(); render();
+};
+window.deleteTx=function(id){
+  const t=db.transactions.find(x=>x.id===id);
+  if(!confirm("Supprimer cette opération ?"+(isTransfer(t)?"\nLe virement associé sera aussi supprimé.":""))) return;
+  if(isTransfer(t)) db.transactions=db.transactions.filter(x=>x.transfer!==t.transfer);
+  else db.transactions=db.transactions.filter(x=>x.id!==id);
+  save(); render();
+};
+
+/* --- Virements --- */
+function createTransfer(from,to,date,amount,label){
+  const tid=uid();
+  db.transactions.push({id:uid(),date:date,account:from,payee:"Virement → "+accName(to),category:"",amount:-amount,notes:label||"",transfer:tid,cleared:false});
+  db.transactions.push({id:uid(),date:date,account:to,payee:"Virement ← "+accName(from),category:"",amount:amount,notes:label||"",transfer:tid,cleared:false});
+}
+window.openTransfer=function(){
+  if(db.accounts.length<2) return alert("Il faut au moins deux comptes pour faire un virement.");
+  modal(`
+    <h3>Virement entre comptes</h3>
+    <label>Date</label><input id="trDate" type="date" value="${todayISO()}">
+    <div class="row">
+      <div><label>De</label>
+        <select id="trFrom">${db.accounts.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join("")}</select></div>
+      <div><label>Vers</label>
+        <select id="trTo">${db.accounts.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join("")}</select></div>
+    </div>
+    <label>Montant</label><input id="trAmount" type="number" step="0.01" value="">
+    <label>Libellé (optionnel)</label><input id="trLabel" value="">
+    <div class="actions">
+      <button class="btn ghost" onclick="closeModal()">Annuler</button>
+      <button class="btn" onclick="saveTransfer()">Enregistrer</button>
+    </div>`);
+};
+window.saveTransfer=function(){
+  const from=document.getElementById("trFrom").value;
+  const to=document.getElementById("trTo").value;
+  const amount=parseFloat(document.getElementById("trAmount").value)||0;
+  if(from===to) return alert("Les deux comptes doivent être différents.");
+  if(amount<=0) return alert("Montant invalide.");
+  createTransfer(from,to,document.getElementById("trDate").value||todayISO(),amount,document.getElementById("trLabel").value.trim());
+  save(); closeModal(); render();
+};
+
+/* --- Ventilation (split) --- */
+window.openSplit=function(id){
+  const t=db.transactions.find(x=>x.id===id);
+  if(isTransfer(t)) return alert("Un virement ne peut pas être ventilé.");
+  window._splitId=id;
+  const splits=t.splits&&t.splits.length?deepClone(t.splits):[{category:t.category,amount:t.amount}];
+  window._splits=splits;
+  renderSplitModal();
+};
+function renderSplitModal(){
+  const t=db.transactions.find(x=>x.id===window._splitId);
+  const total=window._splits.reduce((s,x)=>s+(parseFloat(x.amount)||0),0);
+  modal(`
+    <h3>Ventilation — ${esc(t.payee||"opération")} (${fmt(t.amount)})</h3>
+    <p class="hint">Répartissez le montant entre plusieurs catégories. Le total des lignes devient le montant de l'opération.</p>
+    ${window._splits.map((sp,i)=>`
+      <div class="splitrow">
+        <select onchange="window._splits[${i}].category=this.value">
+          ${db.categories.map(c=>`<option value="${c.id}" ${sp.category===c.id?"selected":""}>${esc(c.name)}</option>`).join("")}
+        </select>
+        <input type="number" step="0.01" value="${sp.amount}" oninput="window._splits[${i}].amount=parseFloat(this.value)||0">
+        <button class="btn small ghost" onclick="removeSplit(${i})">✕</button>
+      </div>`).join("")}
+    <div style="display:flex;justify-content:space-between;margin-top:12px">
+      <button class="btn small ghost" onclick="addSplit()">+ Ajouter une ligne</button>
+      <span class="badge">Total : <b class="${Math.abs(total-t.amount)<0.005?'pos':'neg'}">${fmt(total)}</b></span>
+    </div>
+    <div class="actions">
+      <button class="btn ghost" onclick="closeModal()">Annuler</button>
+      <button class="btn" onclick="saveSplit()">Enregistrer</button>
+    </div>`, true);
+}
+window.addSplit=function(){
+  window._splits.push({category:db.categories[0]?db.categories[0].id:"",amount:0});
+  renderSplitModal();
+};
+window.removeSplit=function(i){
+  window._splits.splice(i,1);
+  if(!window._splits.length) window._splits.push({category:"",amount:0});
+  renderSplitModal();
+};
+window.saveSplit=function(){
+  const t=db.transactions.find(x=>x.id===window._splitId);
+  const splits=window._splits.filter(s=>(parseFloat(s.amount)||0)!==0);
+  if(!splits.length) return alert("Ajoutez au moins une ligne non nulle.");
+  t.splits=splits.map(s=>({category:s.category,amount:Math.round(s.amount*100)/100}));
+  t.amount=Math.round(splits.reduce((s,x)=>s+x.amount,0)*100)/100;
+  save(); closeModal(); render();
+};
+
+/* --- Budgets --- */
+window.setBudget=function(mk,catId){
+  const b=db.budgets[mk]||{};
+  modal(`
+    <h3>Budget — ${esc(catName(catId))} (${monthLabel(mk)})</h3>
+    <label>Montant mensuel</label>
+    <input id="bAmount" type="number" step="0.01" value="${Number(b[catId])||0}">
+    <div class="actions">
+      <button class="btn ghost" onclick="closeModal()">Annuler</button>
+      <button class="btn" onclick="saveBudget('${mk}','${catId}')">Enregistrer</button>
+    </div>`);
+};
+window.saveBudget=function(mk,catId){
+  const v=parseFloat(document.getElementById("bAmount").value)||0;
+  if(!db.budgets[mk]) db.budgets[mk]={};
+  db.budgets[mk][catId]=v;
+  save(); closeModal(); render();
+};
+
+/* --- Échéancier --- */
+window.openScheduled=function(id){
+  const s=id?db.scheduled.find(x=>x.id===id):null;
+  const first=db.accounts[0]?db.accounts[0].id:"";
+  const d=s||{label:"",account:first,category:db.categories[0]?db.categories[0].id:"",amount:0,day:1,active:true};
+  modal(`
+    <h3>${s?"Modifier l'échéance":"Nouvelle échéance"}</h3>
+    <label>Libellé</label><input id="scLabel" value="${esc(d.label)}">
+    <div class="row">
+      <div><label>Compte</label>
+        <select id="scAccount">${db.accounts.map(a=>`<option value="${a.id}" ${d.account===a.id?"selected":""}>${esc(a.name)}</option>`).join("")}</select></div>
+      <div><label>Catégorie</label>
+        <select id="scCategory">${db.categories.map(c=>`<option value="${c.id}" ${d.category===c.id?"selected":""}>${esc(c.name)}</option>`).join("")}</select></div>
+    </div>
+    <div class="row">
+      <div><label>Montant (négatif = dépense)</label><input id="scAmount" type="number" step="0.01" value="${d.amount}"></div>
+      <div><label>Jour du mois</label><input id="scDay" type="number" min="1" max="28" value="${d.day}"></div>
+    </div>
+    <div class="actions">
+      <button class="btn ghost" onclick="closeModal()">Annuler</button>
+      <button class="btn" onclick="saveScheduled('${id||""}')">Enregistrer</button>
+    </div>`);
+};
+window.saveScheduled=function(id){
+  const s={
+    label:document.getElementById("scLabel").value.trim(),
+    account:document.getElementById("scAccount").value,
+    category:document.getElementById("scCategory").value,
+    amount:parseFloat(document.getElementById("scAmount").value)||0,
+    day:Math.min(28,Math.max(1,parseInt(document.getElementById("scDay").value,10)||1)),
+    active:true, lastRun:""
+  };
+  if(!s.label) return alert("Le libellé est obligatoire.");
+  if(id) Object.assign(db.scheduled.find(x=>x.id===id),s);
+  else db.scheduled.push(Object.assign({id:uid()},s));
+  save(); closeModal(); render();
+};
+window.deleteScheduled=function(id){
+  if(!confirm("Supprimer cette échéance ?")) return;
+  db.scheduled=db.scheduled.filter(s=>s.id!==id);
+  save(); render();
+};
+window.toggleScheduled=function(id){
+  const s=db.scheduled.find(x=>x.id===id);
+  s.active=!s.active; save(); render();
+};
+window.runScheduled=function(id){
+  const s=db.scheduled.find(x=>x.id===id);
+  db.transactions.push({id:uid(),date:todayISO(),account:s.account,payee:s.label,
+    category:s.category,amount:s.amount,notes:"Échéance programmée",cleared:false});
+  s.lastRun=todayISO();
+  save(); render();
+  alert(`Opération « ${s.label} » enregistrée.`);
+};
+function checkDue(){
+  const due=db.scheduled.filter(s=>{
+    if(!s.active) return false;
+    const t=todayISO();
+    const last=s.lastRun||"0000-00-00";
+    const target=t.slice(0,8)+String(s.day).padStart(2,"0");
+    return target<=t && last<target;
+  });
+  if(!due.length) return;
+  const names=due.map(s=>`${s.label} (${fmt(s.amount)})`).join(", ");
+  if(confirm(`${due.length} échéance(s) due(s) : ${names}.\nLes enregistrer maintenant ?`)){
+    for(const s of due){
+      db.transactions.push({id:uid(),date:todayISO(),account:s.account,payee:s.label,
+        category:s.category,amount:s.amount,notes:"Échéance programmée",cleared:false});
+      s.lastRun=todayISO();
+    }
+    save();
+  }
+}
+
+/* --- Règles --- */
+window.openRule=function(){
+  modal(`
+    <h3>Nouvelle règle d'auto-catégorisation</h3>
+    <label>Motif contenu dans le libellé du tiers</label><input id="rPattern" placeholder="ex. amazon, edf, ubereats…">
+    <label>Catégorie à appliquer</label>
+    <select id="rCategory">${db.categories.map(c=>`<option value="${c.id}">${esc(c.name)} (${c.type})</option>`).join("")}</select>
+    <div class="actions">
+      <button class="btn ghost" onclick="closeModal()">Annuler</button>
+      <button class="btn" onclick="saveRule()">Enregistrer</button>
+    </div>`);
+};
+window.saveRule=function(){
+  const pattern=document.getElementById("rPattern").value.trim();
+  if(!pattern) return alert("Le motif est obligatoire.");
+  db.rules.push({id:uid(),pattern:pattern,categoryId:document.getElementById("rCategory").value});
+  save(); closeModal(); render();
+};
+window.deleteRule=function(id){
+  db.rules=db.rules.filter(r=>r.id!==id);
+  save(); render();
+};
+
+/* --- Code PIN --- */
+window.setPin=function(){
+  modal(`
+    <h3>Définir un code de verrouillage</h3>
+    <label>Code (4 à 8 chiffres)</label><input id="pin1" type="password" inputmode="numeric" maxlength="8">
+    <label>Confirmer</label><input id="pin2" type="password" inputmode="numeric" maxlength="8">
+    <div class="actions">
+      <button class="btn ghost" onclick="closeModal()">Annuler</button>
+      <button class="btn" onclick="savePin()">Enregistrer</button>
+    </div>`);
+};
+window.savePin=async function(){
+  const p1=document.getElementById("pin1").value, p2=document.getElementById("pin2").value;
+  if(!/^\d{4,8}$/.test(p1)) return alert("Le code doit contenir 4 à 8 chiffres.");
+  if(p1!==p2) return alert("Les deux codes ne correspondent pas.");
+  db.settings.pin=await sha256(p1);
+  save(); closeModal(); render();
+  alert("Code activé. Il sera demandé à l'ouverture.");
+};
+window.removePin=async function(){
+  const p=prompt("Code actuel ?");
+  if(p===null) return;
+  if(await sha256(p)!==db.settings.pin) return alert("Code incorrect.");
+  db.settings.pin="";
+  save(); render();
+};
+function lockScreen(){
+  const o=document.createElement("div");
+  o.className="lock";
+  o.innerHTML=`<div class="box">
+    <div style="font-size:40px;margin-bottom:12px">🔒</div>
+    <p class="hint">Entrez votre code pour accéder à vos finances</p>
+    <input id="lockPin" type="password" inputmode="numeric" maxlength="8" autocomplete="off">
+    <div style="margin-top:14px"><button class="btn" onclick="tryUnlock()">Déverrouiller</button></div>
+  </div>`;
+  document.body.appendChild(o);
+  const inp=document.getElementById("lockPin");
+  inp.focus();
+  inp.addEventListener("keydown",e=>{ if(e.key==="Enter") tryUnlock(); });
+}
+window.tryUnlock=async function(){
+  const v=document.getElementById("lockPin").value;
+  if(await sha256(v)===db.settings.pin){
+    const l=document.querySelector(".lock"); if(l) l.remove();
+  }else{
+    alert("Code incorrect.");
+    document.getElementById("lockPin").value="";
+  }
+};
+
+/* ================= Import bancaire (OFX / QIF / CSV) ================= */
+function numFR(s){
+  let v=String(s||"").replace(/[\s\u00A0\u202F]/g,"");
+  const dc=v.lastIndexOf(","), de=v.lastIndexOf(".");
+  if(dc>=0&&de>=0) v=(dc>de)?v.replace(/\./g,"").replace(",","."):v.replace(/,/g,"");
+  else v=v.replace(",",".");
+  v=parseFloat(v);
+  return isNaN(v)?0:v;
+}
+function parseDateStr(s, format){
+  s=String(s||"").trim().replace(/['.]/g,"-").replace(/\//g,"-");
+  if(/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0,10);
+  if(/^\d{8}$/.test(s)) return s.slice(0,4)+"-"+s.slice(4,6)+"-"+s.slice(6,8);
+  const p=s.split("-").map(x=>parseInt(x,10));
+  if(p.length<3||p.some(isNaN)) return null;
+  const pad=n=>String(n).padStart(2,"0");
+  const iso=(y,m,d)=>(y<100?2000+y:y)+"-"+pad(m)+"-"+pad(d);
+  if(format==="dmy") return iso(p[2],p[1],p[0]);
+  if(format==="mdy") return iso(p[2],p[0],p[1]);
+  if(format==="ymd") return iso(p[0],p[1],p[2]);
+  if(p[0]>12) return iso(p[2],p[1],p[0]);
+  if(p[1]>12) return iso(p[2],p[0],p[1]);
+  return iso(p[2],p[1],p[0]);
+}
+function parseOFX(text){
+  const out=[];
+  const re=/<STMTTRN>([\s\S]*?)<\/STMTTRN>/gi;
+  let m;
+  while((m=re.exec(text))){
+    const b=m[1];
+    const field=function(tag){
+      const r=new RegExp("<"+tag+">([^<\\r\\n]*)","i");
+      const f=b.match(r);
+      return f?f[1].trim():"";
+    };
+    const date=parseDateStr(field("DTPOSTED").slice(0,8),"ymd");
+    const amount=numFR(field("TRNAMT"));
+    const payee=field("NAME")||field("PAYEE")||field("MEMO")||"Import OFX";
+    if(date&&!isNaN(amount)) out.push({date:date,account:"",payee:payee,category:"",amount:amount,notes:field("MEMO")});
+  }
+  return out;
+}
+function parseQIF(text){
+  const out=[];
+  let cur=null;
+  const flush=()=>{ if(cur){out.push(cur);cur=null;} };
+  for(const raw of text.split(/\r?\n/)){
+    const line=raw.trim();
+    if(!line) continue;
+    if(line[0]==="!"){ flush(); continue; }
+    if(line[0]==="^"){ flush(); continue; }
+    const ch=line[0], val=line.slice(1);
+    if(!cur) cur={date:"",account:"",payee:"",category:"",amount:0,notes:""};
+    if(ch==="D") cur.date=parseDateStr(val,"auto")||"";
+    else if(ch==="T") cur.amount=numFR(val);
+    else if(ch==="P") cur.payee=val.trim();
+    else if(ch==="M") cur.notes=(cur.notes?cur.notes+" ":"")+val;
+    else if(ch==="L"){
+      const l=val.split("/")[0];
+      const cat=db.categories.find(x=>x.name.toLowerCase()===l.toLowerCase());
+      if(cat) cur.category=cat.id;
+    }
+  }
+  flush();
+  return out.filter(t=>t.date&&!isNaN(t.amount)&&t.amount!==0);
+}
+function detectSep(line){
+  const counts=[[";",0],["\t",0],[",",0]];
+  for(const c of counts) c[1]=(line.match(new RegExp("\\"+c[0],"g"))||[]).length;
+  counts.sort((a,b)=>b[1]-a[1]);
+  return counts[0][1]>0?counts[0][0]:";";
+}
+let csvState=null;
+window.importBank=function(){
+  const inp=document.getElementById("bankFile");
+  if(!inp) return alert("Erreur interne : champ d'import introuvable.");
+  inp.value="";
+  inp.click();
+};
+window.handleBankFile=function(input){
+  const f=input.files[0];
+  if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{
+    const buf=new Uint8Array(r.result);
+    let text;
+    if(buf[0]===0xEF&&buf[1]===0xBB&&buf[2]===0xBF) text=new TextDecoder("utf-8").decode(buf.slice(3));
+    else{
+      text=new TextDecoder("utf-8").decode(buf);
+      if((text.match(/\uFFFD/g)||[]).length>1) text=new TextDecoder("windows-1252").decode(buf);
+    }
+    const name=f.name.toLowerCase();
+    const head=text.slice(0,3000);
+    if(/<STMTTRN/i.test(head)) previewImport(parseOFX(text),"OFX");
+    else if(/^\s*!Type:/im.test(text)) previewImport(parseQIF(text),"QIF");
+    else if(name.endsWith(".ofx")||name.endsWith(".qfx")||name.endsWith(".qbo")) previewImport(parseOFX(text),"OFX");
+    else if(name.endsWith(".qif")) previewImport(parseQIF(text),"QIF");
+    else openCsvMapping(text);
+  };
+  r.readAsArrayBuffer(f);
+};
+window.openCsvMapping=function(text){
+  const lines=text.split(/\r?\n/).filter(l=>l.trim());
+  if(lines.length<2) return alert("Fichier CSV vide.");
+  const sep=detectSep(lines[0]);
+  const rows=lines.map(function(l){
+    const cells=[]; let cur="",q=false;
+    for(const ch of l){
+      if(ch==='"') q=!q;
+      else if(ch===sep&&!q){ cells.push(cur.trim()); cur=""; }
+      else cur+=ch;
+    }
+    cells.push(cur.trim());
+    return cells;
+  });
+  const headers=rows[0];
+  const guess=function(re){ return headers.findIndex(h=>re.test(h)); };
+  csvState={rows:rows.slice(1),
+    map:{
+      date:guess(/date/i)<0?0:guess(/date/i),
+      payee:Math.max(0,guess(/tiers|libell|payee|description|benef/i)),
+      amount:Math.max(0,guess(/montant|amount|valeur/i)),
+      credit:guess(/credit/i),
+      debit:guess(/debit/i),
+      category:guess(/categ/i),
+      notes:guess(/note|memo/i)
+    }};
+  const sel=function(id,cur){
+    return `<select id="${id}"><option value="-1">— aucune —</option>
+      ${headers.map((h,i)=>`<option value="${i}" ${cur===i?"selected":""}>${esc(h||("Colonne "+(i+1)))}</option>`).join("")}</select>`;
+  };
+  modal(`
+    <h3>Import CSV — associer les colonnes</h3>
+    <div class="row">
+      <div><label>Colonne date</label>${sel("csvDate",csvState.map.date)}</div>
+      <div><label>Format de date</label>
+        <select id="csvFmt">
+          <option value="dmy" selected>JJ/MM/AAAA</option>
+          <option value="mdy">MM/JJ/AAAA</option>
+          <option value="ymd">AAAA-MM-JJ</option>
+        </select></div>
+    </div>
+    <div class="row">
+      <div><label>Colonne tiers / libellé</label>${sel("csvPayee",csvState.map.payee)}</div>
+      <div><label>Colonne montant unique</label>${sel("csvAmount",csvState.map.amount)}</div>
+    </div>
+    <div class="row">
+      <div><label>Colonne crédit (si séparé)</label>${sel("csvCredit",csvState.map.credit)}</div>
+      <div><label>Colonne débit (si séparé)</label>${sel("csvDebit",csvState.map.debit)}</div>
+    </div>
+    <div class="row">
+      <div><label>Colonne catégorie</label>${sel("csvCategory",csvState.map.category)}</div>
+      <div><label>Colonne notes</label>${sel("csvNotes",csvState.map.notes)}</div>
+    </div>
+    <label>Compte de l'import</label>
+    <select id="csvAccount">${db.accounts.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join("")}</select>
+    <div class="actions">
+      <button class="btn ghost" onclick="closeModal()">Annuler</button>
+      <button class="btn" onclick="applyCsv()">Prévisualiser</button>
+    </div>`, true);
+};
+window.applyCsv=function(){
+  const m={
+    date:parseInt(document.getElementById("csvDate").value,10),
+    payee:parseInt(document.getElementById("csvPayee").value,10),
+    amount:parseInt(document.getElementById("csvAmount").value,10),
+    credit:parseInt(document.getElementById("csvCredit").value,10),
+    debit:parseInt(document.getElementById("csvDebit").value,10),
+    category:parseInt(document.getElementById("csvCategory").value,10),
+    notes:parseInt(document.getElementById("csvNotes").value,10)
+  };
+  const fmtS=document.getElementById("csvFmt").value;
+  const acc=document.getElementById("csvAccount").value;
+  const out=[];
+  for(const r of csvState.rows){
+    const date=parseDateStr(r[m.date]||"",fmtS);
+    let amount=NaN;
+    if(m.amount>=0) amount=numFR(r[m.amount]);
+    else if(m.credit>=0||m.debit>=0){
+      const cr=m.credit>=0?numFR(r[m.credit]):0;
+      const dr=m.debit>=0?numFR(r[m.debit]):0;
+      amount=cr-dr;
+    }
+    let cat="";
+    if(m.category>=0){
+      const found=db.categories.find(c=>c.name.toLowerCase()===(r[m.category]||"").toLowerCase());
+      if(found) cat=found.id;
+    }
+    if(date&&!isNaN(amount)&&amount!==0)
+      out.push({date:date,account:acc,payee:(m.payee>=0?r[m.payee]:"")||"Import CSV",
+        category:cat,amount:amount,notes:m.notes>=0?(r[m.notes]||""):""});
+  }
+  previewImport(out,"CSV");
+};
+function isDuplicate(t){
+  return db.transactions.some(x=>
+    x.account===t.account && x.date===t.date && Math.abs(x.amount-t.amount)<0.005 &&
+    (x.payee||"").toLowerCase()===(t.payee||"").toLowerCase());
+}
+function previewImport(list, kind){
+  if(!list.length) return alert("Aucune opération détectée dans le fichier.\n\nVérifiez que le fichier est bien un relevé QIF/OFX/CSV (le type est détecté automatiquement).");
+  if(!db.accounts.length){
+    if(confirm("Il faut d'abord créer un compte pour y ranger les opérations importées.\nCréer un compte maintenant ?")) openAccount();
+    return;
+  }
+  let dups=0;
+  const kept=list.filter(t=>{ if(isDuplicate(t)){dups++;return false;} return true; });
+  kept.forEach(t=>{ const c=applyRules(t.payee); if(c&&!t.category) t.category=c; });
+  window._importList=kept;
+  modal(`
+    <h3>Prévisualisation de l'import (${esc(kind)})</h3>
+    <p class="hint">${list.length} opération(s) détectée(s) — ${dups} doublon(s) ignoré(s) — ${kept.length} à importer.
+    Les règles d'auto-catégorisation seront appliquées.</p>
+    <label>Compte</label>
+    <select id="impAccount" onchange="window._importList.forEach(t=>t.account=this.value)">
+      ${db.accounts.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join("")}
+    </select>
+    <div style="max-height:260px;overflow:auto;margin-top:10px">
+    <table><thead><tr><th>Date</th><th>Tiers</th><th>Catégorie</th><th class="right">Montant</th></tr></thead><tbody>
+      ${kept.slice(0,50).map(t=>`<tr><td>${frDate(t.date)}</td><td>${esc(t.payee)}</td>
+        <td><span class="badge">${esc(catName(t.category))}</span></td>
+        <td class="amount ${t.amount<0?'neg':'pos'}">${fmt(t.amount)}</td></tr>`).join("")}
+    </tbody></table></div>
+    ${kept.length>50?`<p class="hint">… et ${kept.length-50} autres.</p>`:""}
+    <div class="actions">
+      <button class="btn ghost" onclick="closeModal()">Annuler</button>
+      <button class="btn" onclick="confirmImport()">Importer ${kept.length} opération(s)</button>
+    </div>`, true);
+}
+window.confirmImport=function(){
+  const acc=document.getElementById("impAccount").value;
+  for(const t of window._importList){
+    db.transactions.push(Object.assign({id:uid(),cleared:false},t,{account:acc}));
+  }
+  const n=window._importList.length;
+  window._importList=null;
+  save(); closeModal(); view="register"; render();
+  alert(n+" opération(s) importée(s).");
+};
+
+/* ================= Export ================= */
+function download(content, filename, mime){
+  const blob=new Blob([content],{type:mime});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download=filename;
+  a.click(); URL.revokeObjectURL(a.href);
+}
+window.exportJSON=function(){
+  download(JSON.stringify(db,null,2), "patrimoine-"+todayISO()+".json", "application/json");
+};
+window.exportCSV=function(){
+  const head="date;tiers;compte;categorie;montant;pointe;notes\n";
+  const lines=db.transactions.map(t=>[t.date,t.payee,accName(t.account),catName(t.category),t.amount,t.cleared?"oui":"non",(t.notes||"").replace(/[\n;]/g," ")].join(";")).join("\n");
+  download("\ufeff"+head+lines, "operations-"+todayISO()+".csv", "text/csv;charset=utf-8");
+};
+window.exportQIF=function(){
+  let out="!Type:Bank\n";
+  for(const t of db.transactions){
+    if(isTransfer(t)) continue;
+    const p=t.date.split("-");
+    out+="D"+p[2]+"/"+p[1]+"/"+p[0]+"\n";
+    out+="T"+t.amount.toFixed(2)+"\n";
+    out+="P"+(t.payee||"")+"\n";
+    if(t.notes) out+="M"+t.notes+"\n";
+    if(t.category){ const c=db.categories.find(x=>x.id===t.category); if(c) out+="L"+c.name+"\n"; }
+    out+="^\n";
+  }
+  download(out, "operations-"+todayISO()+".qif", "text/plain");
+};
+window.importJSON=function(input){
+  const f=input.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const data=JSON.parse(r.result);
+      if(!data.transactions||!data.accounts) throw new Error("format");
+      db=migrate(data);
+      save(); applyTheme(); render();
+      alert("Import réussi.");
+    }catch(e){ alert("Fichier invalide."); }
+  };
+  r.readAsText(f);
+  input.value="";
+};
+function blank(){
+  const st=db&&db.settings?db.settings:{};
+  return migrate({accounts:[],transactions:[],budgets:{},scheduled:[],goals:[],assets:[],rules:[],
+    settings:{devise:st.devise||"€",theme:st.theme||"light",pin:st.pin||""}});
+}
+window.resetAll=function(mode){
+  const vierge=mode==="blank";
+  if(!confirm(vierge?"Effacer TOUTES les données (comptes, opérations, budgets…) et repartir d'une base vierge ?":"Remplacer vos données actuelles par les données de démonstration ?")) return;
+  db=vierge?blank():seed();
+  regAccount=""; txFilter={category:"",month:"",q:""};
+  save(); closeModal(); applyTheme(); view="home"; syncTabs(); render();
+};
+
+/* ================= Raccourcis clavier ================= */
+document.addEventListener("keydown", e=>{
+  if(e.key!=="n" || document.querySelector(".overlay") || document.querySelector(".lock")) return;
+  const tag=(document.activeElement&&document.activeElement.tagName)||"";
+  if(/input|select|textarea/i.test(tag)) return;
+  openTx();
+});
+
+/* ================= Démarrage ================= */
+function showErrorBanner(msg){
+  let b=document.getElementById("errBanner");
+  if(!b){
+    b=document.createElement("div");
+    b.id="errBanner";
+    b.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:99;background:#b03232;color:#fff;padding:8px 14px;font-size:12.5px;display:flex;gap:10px;align-items:center";
+    document.body.appendChild(b);
+  }
+  b.innerHTML='<span style="flex:1">Erreur : '+String(msg).replace(/[<>]/g,"")+'</span><button style="background:rgba(255,255,255,.2);border:none;color:#fff;padding:3px 10px;cursor:pointer" onclick="this.parentNode.remove()">Fermer</button>';
+}
+window.addEventListener("error", e=>{ if(e&&e.message) showErrorBanner(e.message); });
+window.addEventListener("unhandledrejection", e=>{ showErrorBanner((e.reason&&e.reason.message)||e.reason||"Erreur inconnue"); });
+
+try{
+  load();
+  applyTheme();
+  render();
+  checkDue();
+  if(db.settings.pin) lockScreen();
+}catch(e){
+  const m=document.getElementById("main");
+  if(m) m.innerHTML='<div class="card"><h3>Erreur au démarrage</h3><p class="hint">'+(e&&e.message||e)+'</p><p><button class="btn danger" onclick="resetAll(\'blank\')">Repartir d’une base vierge</button></p></div>';
+}
+if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
+  navigator.serviceWorker.register("sw.js").catch(function(){});
+}
+
+</script>
+</body>
+</html>
