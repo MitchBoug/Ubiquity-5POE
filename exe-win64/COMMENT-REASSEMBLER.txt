@@ -1,0 +1,25 @@
+Patrimoine 2.1.0 - Windows 64 bits
+==================================
+
+Ces deux fichiers sont les deux moitiés du même ZIP (découpé pour contourner
+la limite GitHub de 100 Mo par fichier).
+
+REASSEMBLER SUR WINDOWS :
+1. Téléchargez les DEUX fichiers (bouton "Download raw file") dans un même dossier :
+   - Patrimoine-2.1.0-win64.zip.001
+   - Patrimoine-2.1.0-win64.zip.002
+2. Ouvrez l'invite de commandes dans ce dossier (tapez "cmd" dans la barre
+   d'adresse de l'Explorateur puis Entrée).
+3. Tapez :
+
+   copy /b Patrimoine-2.1.0-win64.zip.001+Patrimoine-2.1.0-win64.zip.002 Patrimoine-2.1.0-win64.zip
+
+4. Clic droit sur Patrimoine-2.1.0-win64.zip -> Extraire tout...
+5. Double-cliquez sur Patrimoine.exe
+
+Au premier lancement, SmartScreen peut prévenir (exe non signé) :
+"Informations complémentaires" -> "Exécuter quand même".
+
+Vérification (optionnelle, PowerShell) :
+   Get-FileHash Patrimoine-2.1.0-win64.zip -Algorithm SHA256
+Attendu : e827bf06ff1d0052f8db0b8dd1dc2e5cad1eb5873b7ee3659d4c08d51f3f5d3f
