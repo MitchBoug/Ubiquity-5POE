@@ -456,7 +456,7 @@ function renderTransactions(){
         ${monthOpts.map(mk=>`<option value="${mk}" ${txFilter.month===mk?"selected":""}>${monthLabel(mk)}</option>`).join("")}
       </select>
       <span class="spacer"></span>
-      <input type="file" id="bankFile" accept=".ofx,.qfx,.qbo,.qif,.csv" style="display:none" onchange="handleBankFile(this)">
+      <input type="file" id="bankFile" style="display:none" onchange="handleBankFile(this)">
       <button class="btn ghost" onclick="importBank()">⬆️ Importer relevé</button>
       <button class="btn ghost" onclick="openTransfer()">⇄ Virement</button>
       <button class="btn" onclick="openTx()">+ Nouvelle opération</button>
@@ -1412,6 +1412,10 @@ window.tryUnlock=async function(){
 };
 
 /* ================= Import bancaire (OFX / QIF / CSV) ================= */
+function numFR(s){
+  const v=parseFloat(String(s||"").replace(/[\s\u00A0\u202F]/g,"").replace(",","."));
+  return isNaN(v)?0:v;
+}
 function parseDateStr(s, format){
   s=String(s||"").trim().replace(/['.]/g,"-").replace(/\//g,"-");
   if(/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0,10);
@@ -1439,7 +1443,7 @@ function parseOFX(text){
       return f?f[1].trim():"";
     };
     const date=parseDateStr(field("DTPOSTED").slice(0,8),"ymd");
-    const amount=parseFloat(field("TRNAMT").replace(",","."));
+    const amount=numFR(field("TRNAMT"));
     const payee=field("NAME")||field("PAYEE")||field("MEMO")||"Import OFX";
     if(date&&!isNaN(amount)) out.push({date:date,account:"",payee:payee,category:"",amount:amount,notes:field("MEMO")});
   }
@@ -1457,8 +1461,8 @@ function parseQIF(text){
     const ch=line[0], val=line.slice(1);
     if(!cur) cur={date:"",account:"",payee:"",category:"",amount:0,notes:""};
     if(ch==="D") cur.date=parseDateStr(val,"auto")||"";
-    else if(ch==="T") cur.amount=parseFloat(val.replace(",","."))||0;
-    else if(ch==="P") cur.payee=val;
+    else if(ch==="T") cur.amount=numFR(val);
+    else if(ch==="P") cur.payee=val.trim();
     else if(ch==="M") cur.notes=(cur.notes?cur.notes+" ":"")+val;
     else if(ch==="L"){
       const l=val.split("/")[0];
@@ -1489,7 +1493,10 @@ window.handleBankFile=function(input){
   r.onload=()=>{
     const text=r.result;
     const name=f.name.toLowerCase();
-    if(name.endsWith(".ofx")||name.endsWith(".qfx")||name.endsWith(".qbo")) previewImport(parseOFX(text),"OFX");
+    const head=text.slice(0,3000);
+    if(/<STMTTRN/i.test(head)) previewImport(parseOFX(text),"OFX");
+    else if(/^\s*!Type:/im.test(text)) previewImport(parseQIF(text),"QIF");
+    else if(name.endsWith(".ofx")||name.endsWith(".qfx")||name.endsWith(".qbo")) previewImport(parseOFX(text),"OFX");
     else if(name.endsWith(".qif")) previewImport(parseQIF(text),"QIF");
     else openCsvMapping(text);
   };
@@ -1571,11 +1578,11 @@ window.applyCsv=function(){
   for(const r of csvState.rows){
     const date=parseDateStr(r[m.date]||"",fmtS);
     let amount=NaN;
-    if(m.amount>=0) amount=parseFloat((r[m.amount]||"").replace(/\s/g,"").replace(",","."));
+    if(m.amount>=0) amount=numFR(r[m.amount]);
     else if(m.credit>=0||m.debit>=0){
-      const cr=m.credit>=0?parseFloat((r[m.credit]||"").replace(",",".")):0;
-      const dr=m.debit>=0?parseFloat((r[m.debit]||"").replace(",",".")):0;
-      amount=(cr||0)-(dr||0);
+      const cr=m.credit>=0?numFR(r[m.credit]):0;
+      const dr=m.debit>=0?numFR(r[m.debit]):0;
+      amount=cr-dr;
     }
     let cat="";
     if(m.category>=0){
