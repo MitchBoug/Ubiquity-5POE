@@ -264,7 +264,7 @@ function migrate(d){
   d.goals=d.goals||[]; d.assets=d.assets||[]; d.rules=d.rules||[];
   d.budgets=d.budgets||{}; d.scheduled=d.scheduled||[];
   (d.transactions||[]).forEach(t=>{ if(t.cleared===undefined) t.cleared=false; if(!t.notes) t.notes=""; });
-  if(!d.categories||!d.categories.length) d.categories=structuredClone(DEFAULT_CATEGORIES);
+  if(!d.categories||!d.categories.length) d.categories=deepClone(DEFAULT_CATEGORIES);
   return d;
 }
 
@@ -347,6 +347,7 @@ window.toggleTheme=toggleTheme;
 /* ================= Aides rendu ================= */
 function catName(id){ const c=db.categories.find(c=>c.id===id); return c?c.name:"—"; }
 function accName(id){ const a=db.accounts.find(a=>a.id===id); return a?a.name:"—"; }
+function deepClone(o){ return JSON.parse(JSON.stringify(o)); }
 function esc(s){ return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 function payeeList(){
   return [...new Set(db.transactions.map(t=>t.payee).filter(Boolean))].sort().slice(0,500);
@@ -414,6 +415,11 @@ function renderSidebar(){
 
 /* ---------- Tableau de bord ---------- */
 function renderDashboard(){
+  if(!db.accounts.length){
+    return '<h1>Accueil</h1><div class="card"><h3>Bienvenue dans Patrimoine</h3>'
+      +'<p class="hint">Créez votre premier compte pour commencer (vos données restent sur ce PC).</p>'
+      +'<p><button class="btn" onclick="openAccount()">🏦 Créer mon premier compte</button></p></div>';
+  }
   const mk=currentMonth(), f=monthFlow(mk);
   const net=netWorth();
   const recent=[...db.transactions].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8);
@@ -941,7 +947,8 @@ function renderData(){
       <button class="btn ghost" onclick="exportQIF()">⬇️ Opérations (QIF)</button>
       <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(this)">
       <span class="spacer"></span>
-      <button class="btn danger" onclick="resetAll()">Réinitialiser les données</button>
+      <button class="btn danger" onclick="resetAll('blank')">Repartir d’une base vierge (tout effacer)</button>
+        <button class="btn ghost" onclick="resetAll()">Recharger la démonstration</button>
     </div>`;
 }
 
@@ -1308,7 +1315,7 @@ window.openSplit=function(id){
   const t=db.transactions.find(x=>x.id===id);
   if(isTransfer(t)) return alert("Un virement ne peut pas être ventilé.");
   window._splitId=id;
-  const splits=t.splits&&t.splits.length?structuredClone(t.splits):[{category:t.category,amount:t.amount}];
+  const splits=t.splits&&t.splits.length?deepClone(t.splits):[{category:t.category,amount:t.amount}];
   window._splits=splits;
   renderSplitModal();
 };
@@ -1790,9 +1797,17 @@ window.importJSON=function(input){
   r.readAsText(f);
   input.value="";
 };
-window.resetAll=function(){
-  if(!confirm("Tout effacer et revenir aux données de démonstration ?")) return;
-  db=seed(); save(); applyTheme(); render();
+function blank(){
+  const st=db&&db.settings?db.settings:{};
+  return migrate({accounts:[],transactions:[],budgets:{},scheduled:[],goals:[],assets:[],rules:[],
+    settings:{devise:st.devise||"€",theme:st.theme||"light",pin:st.pin||""}});
+}
+window.resetAll=function(mode){
+  const vierge=mode==="blank";
+  if(!confirm(vierge?"Effacer TOUTES les données (comptes, opérations, budgets…) et repartir d'une base vierge ?":"Remplacer vos données actuelles par les données de démonstration ?")) return;
+  db=vierge?blank():seed();
+  regAccount=""; txFilter={category:"",month:"",q:""};
+  save(); closeModal(); applyTheme(); view="home"; syncTabs(); render();
 };
 
 /* ================= Raccourcis clavier ================= */
@@ -1804,11 +1819,16 @@ document.addEventListener("keydown", e=>{
 });
 
 /* ================= Démarrage ================= */
-load();
-applyTheme();
-render();
-checkDue();
-if(db.settings.pin) lockScreen();
+try{
+  load();
+  applyTheme();
+  render();
+  checkDue();
+  if(db.settings.pin) lockScreen();
+}catch(e){
+  const m=document.getElementById("main");
+  if(m) m.innerHTML='<div class="card"><h3>Erreur au démarrage</h3><p class="hint">'+(e&&e.message||e)+'</p><p><button class="btn danger" onclick="resetAll(\'blank\')">Repartir d’une base vierge</button></p></div>';
+}
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
   navigator.serviceWorker.register("sw.js").catch(function(){});
 }
