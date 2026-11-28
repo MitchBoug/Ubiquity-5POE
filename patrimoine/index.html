@@ -142,8 +142,9 @@
   <main id="main"></main>
 </div>
 
+<input type="file" id="bankFile" style="display:none" onchange="handleBankFile(this)">
 <div id="statusbar">
-  <span>Patrimoine v2.1</span>
+  <span>Patrimoine v2.1.2</span>
   <span id="stTx"></span>
   <span class="spacer" style="flex:1"></span>
   <span id="stDevise"></span>
@@ -562,7 +563,6 @@ function renderTransactions(){
       </select>
       ${regAccount?`<button class="btn ghost" onclick="openReconcile('${regAccount}')">Rapprocher</button>`:""}
       <span class="spacer"></span>
-      <input type="file" id="bankFile" style="display:none" onchange="handleBankFile(this)">
       <button class="btn ghost" onclick="importBank()">⬆️ Importer relevé</button>
       <button class="btn ghost" onclick="openTransfer()">⇄ Virement</button>
       <button class="btn" onclick="openTx()">+ Nouvelle opération</button>
@@ -1528,7 +1528,11 @@ window.tryUnlock=async function(){
 
 /* ================= Import bancaire (OFX / QIF / CSV) ================= */
 function numFR(s){
-  const v=parseFloat(String(s||"").replace(/[\s\u00A0\u202F]/g,"").replace(",","."));
+  let v=String(s||"").replace(/[\s\u00A0\u202F]/g,"");
+  const dc=v.lastIndexOf(","), de=v.lastIndexOf(".");
+  if(dc>=0&&de>=0) v=(dc>de)?v.replace(/\./g,"").replace(",","."):v.replace(/,/g,"");
+  else v=v.replace(",",".");
+  v=parseFloat(v);
   return isNaN(v)?0:v;
 }
 function parseDateStr(s, format){
@@ -1597,7 +1601,7 @@ function detectSep(line){
 let csvState=null;
 window.importBank=function(){
   const inp=document.getElementById("bankFile");
-  if(!inp) return alert("Ouvrez l'onglet Opérations pour importer un relevé.");
+  if(!inp) return alert("Erreur interne : champ d'import introuvable.");
   inp.value="";
   inp.click();
 };
@@ -1606,7 +1610,13 @@ window.handleBankFile=function(input){
   if(!f) return;
   const r=new FileReader();
   r.onload=()=>{
-    const text=r.result;
+    const buf=new Uint8Array(r.result);
+    let text;
+    if(buf[0]===0xEF&&buf[1]===0xBB&&buf[2]===0xBF) text=new TextDecoder("utf-8").decode(buf.slice(3));
+    else{
+      text=new TextDecoder("utf-8").decode(buf);
+      if((text.match(/\uFFFD/g)||[]).length>1) text=new TextDecoder("windows-1252").decode(buf);
+    }
     const name=f.name.toLowerCase();
     const head=text.slice(0,3000);
     if(/<STMTTRN/i.test(head)) previewImport(parseOFX(text),"OFX");
@@ -1615,7 +1625,7 @@ window.handleBankFile=function(input){
     else if(name.endsWith(".qif")) previewImport(parseQIF(text),"QIF");
     else openCsvMapping(text);
   };
-  r.readAsText(f);
+  r.readAsArrayBuffer(f);
 };
 window.openCsvMapping=function(text){
   const lines=text.split(/\r?\n/).filter(l=>l.trim());
@@ -1716,7 +1726,11 @@ function isDuplicate(t){
     (x.payee||"").toLowerCase()===(t.payee||"").toLowerCase());
 }
 function previewImport(list, kind){
-  if(!list.length) return alert("Aucune opération détectée dans le fichier.");
+  if(!list.length) return alert("Aucune opération détectée dans le fichier.\n\nVérifiez que le fichier est bien un relevé QIF/OFX/CSV (le type est détecté automatiquement).");
+  if(!db.accounts.length){
+    if(confirm("Il faut d'abord créer un compte pour y ranger les opérations importées.\nCréer un compte maintenant ?")) openAccount();
+    return;
+  }
   let dups=0;
   const kept=list.filter(t=>{ if(isDuplicate(t)){dups++;return false;} return true; });
   kept.forEach(t=>{ const c=applyRules(t.payee); if(c&&!t.category) t.category=c; });

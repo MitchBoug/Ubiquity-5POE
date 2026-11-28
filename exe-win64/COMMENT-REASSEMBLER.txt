@@ -1,33 +1,34 @@
-Patrimoine 2.1.1 - Windows 64 bits
+Patrimoine 2.1.2 - Windows 64 bits
 ==================================
 
 Ces deux fichiers sont les deux moitiés du même ZIP (découpé pour contourner
 la limite GitHub de 100 Mo par fichier).
 
-NOUVEAUTÉ v2.1.1 :
-- Outils -> « Repartir d'une base vierge (tout effacer) » : vraie copie vierge
-  (la version précédente rechargeait des données de démonstration)
-- Création de compte vérifiée ; si aucun compte n'existe, un bouton
-  « Créer mon premier compte » apparaît sur l'Accueil
-- Compatibilité élargie (plus de dépendance à structuredClone) et message
-  d'erreur visible au lieu d'un écran vide en cas de problème
+CORRECTIONS v2.1.2 :
+- Import QIF/OFX/CSV possible depuis N'IMPORTE QUEL onglet (avant, le bouton
+  ne fonctionnait que depuis le Registre)
+- Comptes français dans les QIF : en-têtes « !Account » de Money ignorés
+- Montants américains « 1,234.56 » et français « 1 234,56 » acceptés
+- Encodage ANSI/Windows-1252 détecté automatiquement (accents corrects)
+- Import impossible sans compte : proposition de créer un compte
+- (v2.1.1) Outils -> « Repartir d'une base vierge (tout effacer) »
 
 INSTALLATION :
 1. Téléchargez les DEUX fichiers (bouton "Download raw file") dans un même dossier :
-   - Patrimoine-2.1.1-win64.zip.001
-   - Patrimoine-2.1.1-win64.zip.002
+   - Patrimoine-2.1.2-win64.zip.001
+   - Patrimoine-2.1.2-win64.zip.002
 2. Ouvrez l'invite de commandes dans ce dossier (tapez "cmd" dans la barre
    d'adresse de l'Explorateur puis Entrée).
 3. Tapez :
 
-   copy /b Patrimoine-2.1.1-win64.zip.001+Patrimoine-2.1.1-win64.zip.002 Patrimoine-2.1.1-win64.zip
+   copy /b Patrimoine-2.1.2-win64.zip.001+Patrimoine-2.1.2-win64.zip.002 Patrimoine-2.1.2-win64.zip
 
-4. Clic droit sur Patrimoine-2.1.1-win64.zip -> Extraire tout...
+4. Clic droit sur Patrimoine-2.1.2-win64.zip -> Extraire tout...
 5. Double-cliquez sur Patrimoine.exe
 
 Au premier lancement, SmartScreen peut prévenir (exe non signé) :
 "Informations complémentaires" -> "Exécuter quand même".
 
 Vérification (optionnelle, PowerShell) :
-   Get-FileHash Patrimoine-2.1.1-win64.zip -Algorithm SHA256
-Attendu : 071df3164575cb9639ea5fa8fd3e8be503577c66c69bf11ae392d4364faf842a
+   Get-FileHash Patrimoine-2.1.2-win64.zip -Algorithm SHA256
+Attendu : e466410b3a248e6f33198bb6272c3dd7f1bed9e4a040392f0d52784b0e3d953e
